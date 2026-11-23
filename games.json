@@ -1,5 +1,130 @@
 [
   {
+    "id": "haeon-files",
+    "title": "해온 연쇄사건 · 열한 번째 사본",
+    "desc": "본편과 외전, 장편 법정극 B열 7번, 백로도 연쇄사건 목요일의 바다를 수사합니다.",
+    "genre": [
+      "추리",
+      "법정",
+      "비주얼 노벨"
+    ],
+    "icon": "🕵️",
+    "color": "#254344",
+    "url": "https://the-eleventh-copy.sajuyoon.chatgpt.site/",
+    "public": false,
+    "playAccess": "restricted",
+    "cloudSave": "none",
+    "tagline": "목요일엔 정기선이 없다. 그렇다면 죽은 영사기사의 배표는 어디로 가는 표였을까?",
+    "steps": [
+      "첫 화면에서 원하는 사건을 고르세요.",
+      "증언에서 모순이 있는 문장을 골라 증거를 제시하세요.",
+      "사건 달성률이 100%가 되면 서윤의 초대장을 여세요."
+    ],
+    "controls": "화면의 선택지와 진행 버튼을 누르세요.",
+    "chapters": [
+      [
+        "새 장편 · 목요일의 바다",
+        "https://the-eleventh-copy.sajuyoon.chatgpt.site/coast.html"
+      ],
+      [
+        "장편 · B열 7번",
+        "https://the-eleventh-copy.sajuyoon.chatgpt.site/hearing.html"
+      ],
+      [
+        "외전 사건 목록",
+        "https://the-eleventh-copy.sajuyoon.chatgpt.site/dawn.html"
+      ],
+      [
+        "서윤의 특전 화보집",
+        "https://the-eleventh-copy.sajuyoon.chatgpt.site/album.html"
+      ]
+    ]
+  },
+  {
+    "id": "staying-cafe",
+    "title": "머무는 계절 · 자매의 카페",
+    "desc": "카페를 찾고 대화를 고르며 세린·세아·도경과의 관계를 이어 갑니다.",
+    "genre": [
+      "연애 시뮬레이션",
+      "비주얼 노벨"
+    ],
+    "icon": "☕",
+    "color": "#644857",
+    "url": "https://staying-season-romance.sajuyoon.chatgpt.site/",
+    "public": false,
+    "playAccess": "restricted",
+    "cloudSave": "none",
+    "tagline": "비를 피하러 들어간 카페에서 시작하는 여름.",
+    "steps": [
+      "카페에서 첫 이야기를 시작하세요.",
+      "함께 보내고 싶은 사람과 대화를 고르세요."
+    ],
+    "controls": "화면의 선택지와 진행 버튼을 누르세요."
+  },
+  {
+    "id": "staying-stage",
+    "title": "머무는 계절 · 무대가 끝난 뒤",
+    "desc": "무대와 대기실을 오가며 공연을 함께한 인물들의 이야기를 만납니다.",
+    "genre": [
+      "연애 시뮬레이션",
+      "비주얼 노벨"
+    ],
+    "icon": "🎙️",
+    "color": "#513859",
+    "url": "https://staying-season-romance.sajuyoon.chatgpt.site/after-stage/",
+    "public": false,
+    "playAccess": "restricted",
+    "cloudSave": "none",
+    "tagline": "공연이 끝나고 불이 꺼지면, 무대 밖에서의 관계가 시작된다.",
+    "steps": [
+      "무대편을 열어 등장인물을 만나세요.",
+      "이야기 속 선택으로 다음 만남을 정하세요."
+    ],
+    "controls": "화면의 선택지와 진행 버튼을 누르세요."
+  },
+  {
+    "id": "staying-workshop",
+    "title": "머무는 계절 · 바람이 머무는 공방",
+    "desc": "바닷가 공방에서 일하고 대화하며 서로 다른 인연을 만납니다.",
+    "genre": [
+      "연애 시뮬레이션",
+      "비주얼 노벨"
+    ],
+    "icon": "🐚",
+    "color": "#315955",
+    "url": "https://staying-season-romance.sajuyoon.chatgpt.site/tide-workshop/",
+    "public": false,
+    "playAccess": "restricted",
+    "cloudSave": "none",
+    "tagline": "항구에 머무는 동안, 누군가의 일상이 내 하루에 스며든다.",
+    "steps": [
+      "공방편의 첫날을 시작하세요.",
+      "함께할 활동과 대화를 선택하세요."
+    ],
+    "controls": "화면의 선택지와 진행 버튼을 누르세요."
+  },
+  {
+    "id": "staying-floor",
+    "title": "머무는 계절 · 같은 층의 여름",
+    "desc": "같은 층에서 마주치는 이웃들과 일상의 선택을 쌓아 갑니다.",
+    "genre": [
+      "연애 시뮬레이션",
+      "비주얼 노벨"
+    ],
+    "icon": "🗝️",
+    "color": "#655338",
+    "url": "https://staying-season-romance.sajuyoon.chatgpt.site/same-floor/",
+    "public": false,
+    "playAccess": "restricted",
+    "cloudSave": "none",
+    "tagline": "현관 하나를 사이에 두고, 이웃과 보내는 여름.",
+    "steps": [
+      "이웃과의 여름을 시작하세요.",
+      "다른 선택을 골라 각자의 이야기를 확인하세요."
+    ],
+    "controls": "화면의 선택지와 진행 버튼을 누르세요."
+  },
+  {
     "id": "hunt-now",
     "title": "헌트 나우: 정화의 사냥꾼",
     "desc": "부위를 파괴하고 사냥한 몬스터를 정화해 동료로 만드는 3D 사냥 액션.",
