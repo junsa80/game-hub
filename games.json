@@ -2,7 +2,7 @@
   {
     "id": "heart-temperature",
     "title": "마음의 온도",
-    "desc": "세 의뢰인의 이야기를 듣고 건넬 말을 고르세요. 상담을 마친 뒤에는 나를 위한 한 줄을 기록할 수 있어요.",
+    "desc": "세 의뢰인과 본편 12편을 진행하고, 퇴근길 후일담 세 편에서 내 하루를 이야기하세요. 아홉 갈래의 기념물이 마음일기에 남습니다.",
     "genre": [
       "힐링",
       "비주얼 노벨"
@@ -57,6 +57,20 @@
     "color": "#394955",
     "url": "https://eotf-original-port-ju-yoon.sajuyoon.chatgpt.site/",
     "public": false,
+    "playAccess": "restricted"
+  },
+  {
+    "id": "retro-pocket-guide",
+    "title": "레트로포켓 · 공략 통합 웹앱",
+    "desc": "개인 게임 파일을 불러와 플레이하고 공략을 함께 볼 수 있는 레트로 게임 도구입니다.",
+    "genre": [
+      "게임 도구",
+      "에뮬레이터"
+    ],
+    "icon": "🎮",
+    "color": "#465766",
+    "url": "https://retro-pocket-guide.sajuyoon.chatgpt.site/",
+    "public": true,
     "playAccess": "restricted"
   },
   {
