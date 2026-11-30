@@ -1,5 +1,110 @@
 [
   {
+    "id": "heart-temperature",
+    "title": "마음의 온도",
+    "desc": "세 의뢰인의 이야기를 듣고 건넬 말을 고르세요. 상담을 마친 뒤에는 나를 위한 한 줄을 기록할 수 있어요.",
+    "genre": [
+      "힐링",
+      "비주얼 노벨"
+    ],
+    "icon": "☕",
+    "color": "#93675b",
+    "url": "https://junsa80.github.io/game-hub/play/heart-temperature/",
+    "public": true,
+    "playAccess": "anonymous",
+    "cloudSave": "none"
+  },
+  {
+    "id": "midnight-archives",
+    "title": "괴담집 · 자정 이후",
+    "desc": "사진 복원사 정우진이 되어 사진 속 마지막 사람을 조사하세요. 첫 사건에서 시작해 본편과 외전으로 이어지는 공포 비주얼 노벨입니다.",
+    "genre": [
+      "공포",
+      "추리",
+      "비주얼 노벨"
+    ],
+    "icon": "📷",
+    "color": "#292635",
+    "url": "https://midnight-archives-episode-one-2026.sajuyoon.chatgpt.site/",
+    "public": false,
+    "playAccess": "restricted"
+  },
+  {
+    "id": "crest-echo",
+    "title": "크레스트 · 문장의 잔향",
+    "desc": "캐릭터와 속성 카드를 조합해 전투를 풀어가는 전략 RPG입니다.",
+    "genre": [
+      "카드",
+      "전략",
+      "RPG"
+    ],
+    "icon": "🃏",
+    "color": "#5b436e",
+    "url": "https://crest-echo-juyoon.sajuyoon.chatgpt.site/",
+    "public": false,
+    "playAccess": "restricted"
+  },
+  {
+    "id": "eotf-original-port",
+    "title": "Embrace of the Fog · 원작 웹 이식",
+    "desc": "원작 캠페인 데이터를 사용하는 개인용 웹 이식 시험판입니다.",
+    "genre": [
+      "전술",
+      "RPG",
+      "시험판"
+    ],
+    "icon": "🌫️",
+    "color": "#394955",
+    "url": "https://eotf-original-port-ju-yoon.sajuyoon.chatgpt.site/",
+    "public": false,
+    "playAccess": "restricted"
+  },
+  {
+    "id": "tactical-fog-lab",
+    "title": "전술의 안개 · 모바일 실험판",
+    "desc": "거점에서 동료를 편성하고 전장에 들어가세요. 전투 보상으로 동료를 영입하고 다음 원정을 준비합니다.",
+    "genre": [
+      "전술",
+      "RPG",
+      "시험판"
+    ],
+    "icon": "⚔️",
+    "color": "#374763",
+    "url": "https://junsa80.github.io/game-hub/play/tactical-fog-lab/",
+    "public": true,
+    "playAccess": "anonymous",
+    "cloudSave": "none"
+  },
+  {
+    "id": "fantasy-collab-map",
+    "title": "환상 콜라보 · 방 탐험판",
+    "desc": "방 지도에서 출구를 고르고 주사위를 굴려 이동합니다. 전투판으로 개편하기 전의 탐험 버전입니다.",
+    "genre": [
+      "탐험",
+      "RPG"
+    ],
+    "icon": "🎲",
+    "color": "#60503e",
+    "url": "https://junsa80.github.io/fantasy-collab-play/",
+    "public": true,
+    "playAccess": "anonymous"
+  },
+  {
+    "id": "blind-profiler",
+    "title": "블라인드 프로파일러",
+    "desc": "시력을 거의 잃은 프로파일러가 수사팀의 보고를 듣고 다음 조사를 지시하는 음성 추리극입니다.",
+    "genre": [
+      "음성",
+      "추리"
+    ],
+    "icon": "🎙️",
+    "color": "#344451",
+    "url": null,
+    "public": false,
+    "playAccess": "chat",
+    "note": "ChatGPT에서 진행 중인 대화를 열어 이어가세요."
+  },
+  {
     "id": "haeon-files",
     "title": "해온 연쇄사건 · 열한 번째 사본",
     "desc": "본편과 외전, 장편 법정극 B열 7번, 백로도 연쇄사건 목요일의 바다를 수사합니다.",

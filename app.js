@@ -21,7 +21,7 @@ function render(){
   <div class="body"><p class="t">${esc(g.title)}</p>${g.tagline?`<p class="tagline">${esc(g.tagline)}</p>`:''}<p class="d">${esc(g.desc)}</p>
   <div class="tags">${g.genre.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
   ${g.steps?.length?`<details class="howto"><summary>처음 플레이하나요?</summary><ol>${g.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol><p><b>조작</b> ${esc(g.controls)}</p>${g.tip?`<p class="first-tip"><b>첫 도전 팁</b> ${esc(g.tip)}</p>`:''}</details>`:''}
-  <p class="save-note">${g.cloudSave==='supported'?'💾 기기 저장 · ☁ ChatGPT 계정 저장 지원':g.cloudSave==='none'?'💾 기기 저장 · 계정 저장 미지원':'💾 기기 저장 · 계정 저장 추가 예정'}</p>
+  ${(g.cloudSave || g.src) ? `<p class="save-note">${g.cloudSave==='supported'?'💾 기기 저장 · ☁ ChatGPT 계정 저장 지원':g.cloudSave==='none'?'💾 기기 저장 · 계정 저장 미지원':'💾 기기 저장 · 계정 저장 추가 예정'}</p>` : ''}
   ${g.src?`<details class="dev-info"><summary>개발 정보</summary><dl class="meta"><dt>원본 저장소</dt><dd>${esc(g.src)}</dd><dt>반영 커밋</dt><dd><code>${esc(g.commit)}</code> · ${esc(g.commitKind)}</dd><dt>저장 상세</dt><dd>${esc(g.save)}</dd></dl></details>`:''}
   ${g.playAccess==='restricted'?'<p class="save-note">🔑 허용된 ChatGPT 계정으로 열 수 있어요.</p>':''}
   ${g.chapters?`<details class="howto"><summary>사건 바로가기</summary><ol>${g.chapters.map(([t,u])=>`<li><a class="chapter-link" href="${esc(u)}" data-p="${esc(g.id)}">${esc(t)}</a></li>`).join("")}</ol></details>`:""}
@@ -32,7 +32,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-f
  else if(t.dataset.f){const i=st.fav.indexOf(t.dataset.f);i<0?st.fav.push(t.dataset.f):st.fav.splice(i,1);save();render()}
  else if(t.dataset.p){st.recent[t.dataset.p]=Date.now();save()}});
 document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
-fetch('games.json?v=1.5.28').then(r=>r.json()).then(g=>{games=g;render()});
+fetch('games.json?v=1.5.29').then(r=>r.json()).then(g=>{games=g;render()});
 let hubTouched=false;
 let musicOn=localStorage.getItem('gamehub.snd')!=='off', bgmEl;
 function hubBgm(){
