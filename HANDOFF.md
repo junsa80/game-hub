@@ -446,3 +446,6 @@
 ## 2026-12-01 — 마음의 온도 · 밤을 접어 만든 지도 (hub v1.6.0)
 - Four illustrated encounters, 16 personal records, four opt-in synthesized location cues, 12 ordered radio pairings. HTML assembled from the same scripts, CSS and assets as the standalone Site. Existing maeum-temperature-v1 progress migrates on load.
 - Checked all 24 visit orders, branch choices, mid-scene and edit restoration, journal deduplication and prior episodes in both packaging formats. Browser preview exercised the entry point, location map and bridge encounter.
+
+## 2026-12-01 — 마음의 온도 · 일곱 시의 답신 (hub v1.6.1)
+- Added the radio producer’s opening letter, a listener postcard for each of the 12 ordered Night Atlas broadcasts, 26 distinct response scenes and a new character-sheet-based dawn studio illustration. The #morning link opens the episode directly. Prior broadcasts and unfinished letters restore under the existing save key. Tested both single HTML and modular builds, including all earlier story suites.
