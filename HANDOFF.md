@@ -442,3 +442,7 @@
 
 ## 2026-12-01 · 게임 선택기 1.5.34
 - 마음의 온도에 강나래 에피소드 ‘첫 빵은 우리 몫’을 추가했다. 캐릭터 시트에서 반측면·손짓 컷과 앉은 자세·웃는 컷을 각각 참고해 두 장면을 새로 제작했다. 여섯 가지 아침 기록, 이어하기, 방송 편지와의 연결, 기존 저장 파일의 첫 진입을 검증했다.
+
+## 2026-12-01 — 마음의 온도 · 밤을 접어 만든 지도 (hub v1.6.0)
+- Four illustrated encounters, 16 personal records, four opt-in synthesized location cues, 12 ordered radio pairings. HTML assembled from the same scripts, CSS and assets as the standalone Site. Existing maeum-temperature-v1 progress migrates on load.
+- Checked all 24 visit orders, branch choices, mid-scene and edit restoration, journal deduplication and prior episodes in both packaging formats. Browser preview exercised the entry point, location map and bridge encounter.
