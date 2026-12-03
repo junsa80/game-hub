@@ -449,3 +449,9 @@
 
 ## 2026-12-01 — 마음의 온도 · 일곱 시의 답신 (hub v1.6.1)
 - Added the radio producer’s opening letter, a listener postcard for each of the 12 ordered Night Atlas broadcasts, 26 distinct response scenes and a new character-sheet-based dawn studio illustration. The #morning link opens the episode directly. Prior broadcasts and unfinished letters restore under the existing save key. Tested both single HTML and modular builds, including all earlier story suites.
+
+## 2026-12-03 — Dungeon Atelier v0.1.0 등록
+
+- `games.json`에 Dungeon Atelier를 등록했습니다. 게임 카드와 직접 플레이 링크는 같은 소유자 전용 배포를 엽니다.
+- 2층 던전 3개, 모험가 6명, 함정술사 세라의 해체·투척, 캐릭터 및 계정 성장, 브라우저 자동 저장을 포함합니다.
+- 엔진에서 600개 층의 연결성과 40회 원정을 검증했습니다. 390px 브라우저 화면에서 함정 해체, 투척, 보스 격파, 귀환과 정산 보존을 확인했습니다.
