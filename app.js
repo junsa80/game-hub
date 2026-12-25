@@ -132,7 +132,7 @@ for(const id of ['genre','order','access','q'])$(id).addEventListener(id==='q'?'
 $('modes').innerHTML=Object.entries(modes).map(([v,t])=>`<button data-mode="${v}">${t}</button>`).join('');
 async function loadCatalog(){
  try{
-  const res=await fetch('games.json?v=1.7.0');
+  const res=await fetch('games.json?v=1.7.1');
   if(!res.ok)throw Error();
   games=await res.json();
   const groups=[...new Set(games.flatMap(g=>g.groups||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
