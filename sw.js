@@ -1,7 +1,30 @@
-const V='hub-v1.6.9';
-const A=['./','index.html','app.js','games.json','manifest.webmanifest','icon-192.png','thumbs/hunt-now.webp','thumbs/beauty-deck.webp','thumbs/srpg-prototype.webp','thumbs/rune-territories.webp','sfx/bgm.mp3','app.js?v=1.6.9','games.json?v=1.6.9','thumbs/fantasy-eleven-cover-v1.webp'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(A)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('hub-v')&&x!==V).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||u.pathname.includes('/play/'))return;
- e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
-
+const V='hub-v1.7.0';
+const A=['./','index.html','app.js?v=1.7.0','hub.css?v=1.7.0','games.json?v=1.7.0','manifest.webmanifest','icon-192.png'];
+const extra=['sfx/bgm.mp3','thumbs/hunt-now.webp','thumbs/beauty-deck.webp','thumbs/srpg-prototype.webp','thumbs/rune-territories.webp','thumbs/fantasy-eleven-cover-v1.webp'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const c=await caches.open(V);
+ await c.addAll(A);
+ await Promise.allSettled(extra.map(path=>c.add(path)));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(
+ keys.filter(x=>x.startsWith('hub-v')&&x!==V).map(x=>caches.delete(x))
+)).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+ const req=e.request,u=new URL(req.url);
+ if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)||u.pathname.includes('/play/')||req.headers.has('range'))return;
+ const path=u.pathname.slice(new URL(self.registration.scope).pathname.length);
+ if(!['','index.html','app.js','hub.css','games.json','icon-192.png','manifest.webmanifest','sfx/bgm.mp3'].includes(path)&&!path.startsWith('thumbs/'))return;
+ const key=path===''||path==='index.html'?new URL('index.html',self.registration.scope).href:req;
+ e.respondWith((async()=>{
+  const cache=await caches.open(V);
+  if(path.startsWith('thumbs/')&&/-v\d+\./.test(path)){
+   const hit=await cache.match(key);if(hit)return hit;
+  }
+  try{
+   const res=await fetch(req);
+   if(res.ok)await cache.put(key,res.clone()).catch(()=>{});
+   return res;
+  }catch{return (await cache.match(key))||Response.error()}
+ })());
+});

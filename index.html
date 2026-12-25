@@ -1,31 +1,30 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>나만의 게임 선택기</title><meta name="theme-color" content="#0e0c18"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0e0c18;color:#eee;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
-h1{font-size:22px;margin:4px 0 12px}.sub{color:#999;font-size:13px;margin-top:-8px;margin-bottom:12px}
-#q{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid #333;background:#1a1726;color:#fff}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.chip{flex:none;border:1px solid #444;background:#1a1726;color:#ddd;border-radius:999px;padding:9px 14px;font-size:14px;min-height:44px}
-.chip.on{background:#7b4fe0;border-color:#7b4fe0;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
-.card{background:#1a1726;border-radius:16px;overflow:hidden;position:relative;border:1px solid #2a2638}
-.card.off{opacity:.55;filter:grayscale(.6)}
-.thumb{position:relative;display:flex;width:100%;aspect-ratio:16/9;overflow:hidden;align-items:center;justify-content:center;background:var(--cover-color,#242038);font-size:56px;text-decoration:none;color:inherit}.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .3s ease}.thumb:hover img{transform:scale(1.035)}.thumb:focus-visible{outline:3px solid #c0a5ff;outline-offset:-4px}.cover-label{position:absolute;left:10px;bottom:9px;font-size:12px;letter-spacing:.03em;background:#1118;color:#fffe;padding:3px 7px;border-radius:5px;backdrop-filter:blur(5px)}
-.body{padding:12px 14px 14px}.t{font-weight:700;font-size:17px;margin:0 0 4px}.d{color:#aaa;font-size:13px;line-height:1.45;margin:0 0 8px}
-.tags span{display:inline-block;font-size:12px;background:#2a2638;color:#cbb;border-radius:6px;padding:3px 8px;margin:0 4px 4px 0}
-.play{display:block;text-align:center;margin-top:8px;background:#7b4fe0;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px;font-size:16px}
-.warn{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#5c1a2b;color:#ffd6de;font-size:12.5px;line-height:1.45;border:1px solid #c2255c}
-.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:8px 0 0;font-size:12px;color:#9a94ad;line-height:1.4}.meta dt{color:#7d7790}.meta dd{margin:0;word-break:break-all}.meta code{color:#cfc8e6}
-.badge{display:block;text-align:center;margin-top:8px;background:#2a2638;color:#999;border-radius:12px;padding:14px;font-size:14px}
-.star{position:absolute;z-index:2;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:24px}
-.star.on{color:#ffd43b}.last{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.6);font-size:12px;padding:4px 8px;border-radius:8px}
-.empty{color:#888;text-align:center;padding:40px}
-.save-guide{margin:12px 0 16px;padding:14px 16px;background:#1b2534;border:1px solid #3f5673;border-radius:14px;font-size:13px;line-height:1.7}.save-guide strong{display:block;color:#b8d8ff;font-size:14px}.save-guide p{margin:5px 0}.save-guide small{color:#b4bac5}.save-note{font-size:12px;color:#b6d6c5;margin:10px 0}.dev-info{margin:10px 0;color:#9a94ad;font-size:12px}.dev-info summary{cursor:pointer;padding:12px 0;min-height:44px;box-sizing:border-box}
-.tagline{font-size:14px;font-weight:650;line-height:1.5;color:#e8dcff;margin:7px 0}.body .d{line-height:1.65;min-height:42px}.howto{margin:12px 0;border:1px solid #3c3455;border-radius:10px;background:#201b30;font-size:13px;line-height:1.7}.howto summary{padding:11px 12px;color:#d6c4ff;cursor:pointer;font-weight:650}.howto[open] summary{border-bottom:1px solid #3c3455}.howto ol{margin:10px 14px;padding-left:20px}.howto li{padding:3px 0}.howto p{margin:10px 12px;color:#c9c4d5}.howto .first-tip{background:#2c2540;padding:9px;border-radius:8px;color:#e3d6ff}.card{transition:border-color .2s ease,box-shadow .2s ease}.card:hover{border-color:#6c5794;box-shadow:0 10px 32px #0003}@media(prefers-reduced-motion:reduce){.thumb img,.card{transition:none}.thumb:hover img{transform:none}}
-.meta code{font-size:12px}small{font-size:12px}.chapter-link{color:#dfcfff;display:inline-flex;align-items:center;min-height:40px}</style></head><body>
-<h1>🎮 나만의 게임 선택기</h1><div class="sub">즐겨찾기·최근 플레이 순서는 이 기기에만 저장돼요</div>
-<button id="snd" type="button" class="chip">소리 켬</button>
-<aside class="save-guide" aria-label="플레이와 저장 안내"><strong>🎮 게임별 이용 권한과 저장 안내</strong><p>계정이 필요한 게임에는 열쇠 표시가 있어요. 기본 진행 기록은 이 기기의 브라우저에 저장됩니다. 브라우저 데이터를 지우거나 다른 기기를 쓰면 기록이 자동으로 이어지지 않아요.</p><p><b>☁ 계정 저장 지원</b> 게임에서는 ChatGPT 로그인으로 서버에 저장하고 다른 기기에서 이어할 수 있어요. 로그인은 서버 저장을 위한 선택 기능이며, 플레이에는 필요하지 않습니다.</p><small><span id="save-count">계정 저장 지원 현황을 불러오는 중입니다.</span> 각 게임 카드에서 지원 여부를 확인하세요. 다른 기기로 옮기기 전에는 게임 안에서 서버 저장 완료를 확인하세요.</small></aside>
-<input id="q" type="search" placeholder="게임 이름·장르 검색" aria-label="검색">
-<div class="chips" id="chips"></div><div class="grid" id="grid"></div>
-<script src="app.js?v=1.6.9"></script></body></html>
-
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나만의 게임 선택기</title><meta name="theme-color" content="#100e19">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="hub.css?v=1.7.0"></head>
+<body>
+<header>
+<h1><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M10 7h12q5 0 6 8l1 7c.5 5-4 6-7 2l-3-4h-6l-3 4c-3 4-7.5 3-7-2l1-7q1-8 6-8Z"/><path d="M8 14h5m-2.5-2.5v5M21 15h.2M24 12h.2"/></svg>게임 선택기</h1>
+<button id="snd" type="button">소리 켬</button><button id="guide">저장 안내</button>
+</header>
+<main>
+<div class="tools">
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="게임 이름, 장르, 플레이 방식 검색" aria-label="게임 검색" autocomplete="off"></label>
+<select id="genre" aria-label="장르"><option value="">모든 장르</option></select>
+<select id="access" aria-label="이용 조건"><option value="">이용 조건</option><option value="link">실행 링크 있음</option><option value="anonymous">로그인 없이</option><option value="restricted">계정 필요</option><option value="cloud">계정 저장 지원</option></select>
+<select id="order" aria-label="정렬"><option value="">추천순</option><option value="recent">최근 실행순</option><option value="title">이름순</option><option value="original">목록순</option></select>
+</div>
+<nav id="tabs" aria-label="빠른 선택">
+<button data-tab="all">전체</button><button data-tab="deck">덱빌딩</button><button data-tab="fav">즐겨찾기</button><button data-tab="recent">최근 실행</button></nav>
+<div id="modes" aria-label="덱 구성 방식" hidden></div>
+<div class="bar"><span id="status" role="status">불러오는 중…</span><button id="reset" hidden>초기화</button>
+<button id="layout" aria-label="목록 보기">목록 보기</button></div>
+<div id="grid" class="grid"></div>
+</main>
+<dialog id="detail" aria-labelledby="dialog-title">
+<div class="head"><h2 id="dialog-title"></h2><button id="close" aria-label="닫기" autofocus>×</button></div>
+<div id="info"></div><div id="action"></div>
+</dialog>
+<script src="app.js?v=1.7.0"></script></body></html>
