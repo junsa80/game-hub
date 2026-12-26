@@ -1,5 +1,5 @@
-const V='hub-v1.7.3';
-const A=['./','index.html','app.js?v=1.7.3','hub.css?v=1.7.3','games.json?v=1.7.3','manifest.webmanifest','icon-192.png'];
+const V='hub-v1.7.4';
+const A=['./','index.html','app.js?v=1.7.4','hub.css?v=1.7.4','games.json?v=1.7.4','manifest.webmanifest','icon-192.png'];
 const extra=['sfx/bgm.mp3','thumbs/hunt-now-v2.webp','thumbs/beauty-deck-v2.webp','thumbs/srpg-prototype.webp','thumbs/rune-territories.webp','thumbs/fantasy-eleven-cover-v1.webp'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(V);
