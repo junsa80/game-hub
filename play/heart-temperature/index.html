@@ -711,6 +711,24 @@ async function atlasListen(ids){
   <script>const atlasIds=Object.keys(ATLAS_STOPS);
 const freshAtlas=()=>({page:'map',spot:'',visits:{},opening:'',closing:''});
 const atlasBit=v=>v===0||v===1;
+function mixOrder(a){
+ if(Array.isArray(a.order)&&a.order.length===4&&atlasIds.every(id=>a.order.includes(id)))return a.order.slice();
+ return [...new Set([a.opening,...atlasIds.filter(id=>id!==a.closing),a.closing].filter(id=>atlasIds.includes(id)))];
+}
+function moveRecord(i,j){
+ const a=save.atlas;if(view!=='atlas'||a.page!=='edit'||i===j||![i,j].every(n=>Number.isInteger(n)&&n>=0&&n<4))return;
+ const ids=mixOrder(a);ids.splice(j,0,ids.splice(i,1)[0]);a.order=ids;persist();render();
+}
+function mixEditor(a){
+ return mixOrder(a).map((id,i,ids)=>'<div data-mix="'+i+'" style="grid-column:1/-1">'+(i?'<p>'+esc(ATLAS_MIX[ids[i-1]+'-'+id])+'</p>':'')+'<div style="display:flex;align-items:center;gap:6px"><span class="mixGrip" style="touch-action:none;user-select:none;cursor:grab;flex:1;padding:12px 0">☰ '+(i+1)+' · '+esc(atlasEntry(id)[1])+'</span>'+[[-1,'up','↑'],[1,'down','↓']].map(([d,key,label])=>i+d<0||i+d>3?'':'<button class="quiet" style="min-width:42px;min-height:44px" aria-label="'+(i+1)+'번 '+(d<0?'위로':'아래로')+'" data-action="atlas-'+key+'" data-value="'+i+'">'+label+'</button>').join('')+'</div></div>').join('')+radioChoice('atlas-publish','','이 순서로 네 장 방송하기');
+}
+document.addEventListener('pointerdown',e=>{
+ const g=e.target.closest('.mixGrip');if(!g||!e.isPrimary)return;
+ g.setPointerCapture(e.pointerId);g.style.opacity='.55';
+ g.onpointermove=p=>g.style.transform='translateY('+(p.clientY-e.clientY)+'px)';
+ g.onlostpointercapture=()=>{g.style.opacity='';g.style.transform=''};
+ g.onpointerup=p=>{g.style.transform='';const row=document.elementFromPoint(p.clientX,p.clientY)?.closest('[data-mix]');if(row)moveRecord(+g.closest('[data-mix]').dataset.mix,+row.dataset.mix)};
+});
 function atlasProgress(raw){
   const next=freshAtlas();
   if(!raw||typeof raw!=='object')return next;
@@ -726,7 +744,7 @@ function atlasProgress(raw){
     next.page='stop';next.spot=raw.spot;
   }
   if(atlasIds.every(id=>next.visits[id]?.take!=null)&&['edit','aired'].includes(raw.page)){
-    next.page='edit';
+    next.page='edit';next.order=mixOrder(raw);
     if(atlasIds.includes(raw.opening))next.opening=raw.opening;
     if(raw.page==='aired'&&next.opening&&atlasIds.includes(raw.closing)&&raw.closing!==next.opening){
       next.page='aired';next.closing=raw.closing;
@@ -747,12 +765,8 @@ function atlasLines(){
     const path=story.paths[r.path];
     return r.end===null?[path.title,...path.lines]:path.ends[r.end].slice(1);
   }
-  if(page==='edit')return ['방송 편집실',opening?'첫 장은 '+ATLAS_STOPS[opening].name+'의 기록입니다. 마지막 장을 골라 주세요.':'한지원 PD가 의자를 밀어 준다. “첫 장과 마지막 장은 직접 골라 주세요. 두 사람이 만나면 어떤 소리가 날지 저도 궁금해요.”'];
-  if(page==='aired'){
-    const a=ATLAS_STOPS[opening],b=ATLAS_STOPS[closing],first=atlasEntry(opening),last=atlasEntry(closing);
-    return [a.place+'에서 '+b.place+'까지','지원이 빨간 등을 켠다. 당신이 준비한 첫 문장은 “'+first[1]+'”. '+first[2],ATLAS_MIX[opening+'-'+closing],
-      '마지막 장의 제목은 “'+last[1]+'”. '+last[2],'방송이 끝나고 남은 두 장도 지도 안쪽에 끼워 둔다. 지원이 스튜디오 불을 끄자 종이 위의 네 길이 창밖 골목으로 이어진다.'];
-  }
+  if(page==='edit')return ['방송 편집실','제목을 끌거나 화살표로 네 장을 정렬하세요. 각 기록 사이에 방송 연결 문장이 표시됩니다.'];
+  if(page==='aired')return [ATLAS_STOPS[opening].place+'에서 '+ATLAS_STOPS[closing].place+'까지',...mixOrder(save.atlas).flatMap((id,i,ids)=>[...(i?[ATLAS_MIX[ids[i-1]+'-'+id]]:[]),'“'+atlasEntry(id)[1]+'” '+atlasEntry(id)[2]])];
   const returning=save.journal.some(it=>String(it.key).startsWith('bakery-'));
   return ['밤을 접어 만든 지도',returning?'나래가 빵 봉투에 접어 준 종이를 펴니, 서점 라디오 한지원 PD의 손글씨가 보인다.':'상담실 우편함에서 네 번 접힌 종이가 나온다. 서점 라디오 한지원 PD가 보낸 밤길 지도다.',
     '“동네 지도를 펴면 낮에 문 여는 곳만 나와요. 밤에 거기 있는 사람들도 한 장씩 그려 주시겠어요?” 네 사람의 기록이 모이면 당신이 마지막 방송의 편집자가 된다.'];
@@ -787,11 +801,10 @@ function atlasPage(){
     art=atlasArt[a.page==='aired'?a.closing:(a.opening||'sound')];alt=ATLAS_STOPS[a.page==='aired'?a.closing:(a.opening||'sound')].place;byline='서점 라디오';location=a.page==='aired'?'심야 방송':'편집실';
     if(a.page==='aired')actions=radioChoice('morning-latest','','다음 날 도착한 청취자 엽서 읽기')+radioChoice('atlas-edit','','다른 순서로 방송 편집하기')+radioChoice('journal','','마음일기에서 방송 기록 읽기');
     else{
-      actions=atlasIds.filter(id=>id!==a.opening).map(id=>radioChoice(a.opening?'atlas-air':'atlas-first',id,ATLAS_STOPS[id].name+' · '+atlasEntry(id)[1],ATLAS_STOPS[id].place)).join('');
-      if(a.opening)actions+=radioChoice('atlas-edit','','첫 장 다시 고르기');
+      actions=mixEditor(a);
     }
   }
-  if(a.page!=='edit')actions+=radioChoice('atlas-listen','',a.page==='aired'?'두 장소의 소리 이어 듣기':'이 장소의 소리 듣기');
+  if(a.page!=='edit')actions+=radioChoice('atlas-listen','',a.page==='aired'?'네 장소의 소리 이어 듣기':'이 장소의 소리 듣기');
   return nav()+'<main class="shell shop-wrap"><section class="shop-scene atlas-scene"><div class="shop-photo"><img src="'+art+'" alt="'+esc(alt)+'"><div><small>'+esc(location)+'</small><strong>'+esc(byline)+'</strong></div></div><div class="shop-paper"><span class="edition">밤을 접어 만든 지도</span><h1>'+esc(title)+'</h1>'+lines.map(l=>'<p>'+esc(l)+'</p>').join('')+'<div class="radio-choices">'+actions+'</div>'+(a.page==='stop'&&a.visits[a.spot].end!=null?'':'<button class="quiet-link" data-action="atlas-map">밤길 지도로</button>')+'</div></section></main>'+footer();
 }
 function atlasAction(action,value){
@@ -800,9 +813,11 @@ function atlasAction(action,value){
   const a=save.atlas,r=a.visits[a.spot],valid=atlasIds.includes(value);
   if(action==='atlas-listen'){
     if(a.page==='stop')atlasListen([a.spot]);
-    else if(a.page==='aired')atlasListen([a.opening,a.closing]);
+    else if(a.page==='aired')atlasListen(mixOrder(a));
     return;
   }
+  if(action==='atlas-up'||action==='atlas-down'){moveRecord(+value,+value+(action==='atlas-up'?-1:1));return}
+  if(action==='atlas-publish'&&a.page==='edit'&&atlasTotal()===4){a.order=mixOrder(a);a.opening=a.order[0];value=a.order[3];action='atlas-air'}
   if(action==='atlas-map'){a.page='map';a.spot='';a.opening='';a.closing=''}
   else if(action==='atlas-visit'&&a.page==='map'&&valid){
     a.page='stop';a.spot=value;a.visits[value]??={path:null,end:null,take:null};
@@ -814,7 +829,7 @@ function atlasAction(action,value){
   }else if(action==='atlas-revisit'&&a.page==='stop'&&r.end!==null){r.path=null;r.end=null}
   else if(action==='atlas-edit'&&atlasTotal()===4&&['map','edit','aired'].includes(a.page)){a.page='edit';a.opening='';a.closing=''}
   else if(action==='atlas-first'&&a.page==='edit'&&!a.opening&&valid)a.opening=value;
-  else if(action==='atlas-air'&&a.page==='edit'&&a.opening&&valid&&a.opening!==value){
+  else if(action==='atlas-air'&&a.page==='edit'&&a.opening&&atlasIds.includes(value)&&a.opening!==value){
     a.page='aired';a.closing=value;
     const [title,...lines]=atlasLines();
     atlasRecord('atlas-air-'+a.opening+'-'+value,'심야 방송 편집실',title,lines.join(' '));
