@@ -9,7 +9,7 @@ const save=()=>write(LS,JSON.stringify(st));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ago(t){const m=Math.max(0,(Date.now()-t)/60000);return m<1?'방금':m<60?Math.floor(m)+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}
 let games=[],tab='all',mode='',rows=read('gamehub.layout')==='rows';
-const titles={all:'전체',fav:'즐겨찾기',recent:'최근 실행',deck:'덱빌딩'};
+const titles={all:'전체',instant:'바로 플레이',fav:'즐겨찾기',recent:'최근 실행',deck:'덱빌딩'};
 const modes={'':'모두','run':'원정형','duel':'대전형','board':'보드형'};
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/댁/g,'덱').replace(/deck[ -]?building/g,'덱빌딩').replace(/[\s·:._-]+/g,'');
 const name=g=>g.shortTitle||g.title;
@@ -44,12 +44,12 @@ function card(g){
  const attrs=g.url?'href="'+esc(g.url)+'" data-p="'+id+'"':'';
  const tag=g.url?'a':'div';
  const kind=g.deckMode?(g.deckMode==='원정형'?'원정형 덱빌딩':g.deckMode==='대전형'?'대전형 TCG':'보드형 덱빌딩'):g.genre.slice(0,2).join(' · ');
- const access=!g.url?'대화 전용':g.playAccess==='restricted'?'계정 필요':g.cloudSave==='supported'?'계정 저장':'';
+ const access=!g.url?'대화 전용':g.playAccess==='restricted'?'계정 필요':g.cloudSave==='supported'?'기기 + 계정 저장':/로컬|브라우저 저장/.test(g.save||'')?'기기 저장':'저장 미확인';
  return `<article class="card">
  <${tag} class="main" ${attrs} aria-label="${title}${g.url?' 실행':''}">
  <div class="thumb" style="--color:${esc(g.color||'#342853')}"><span aria-hidden="true">${esc(g.icon||'🎮')}</span>
  ${g.thumb?`<img src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">${g.coverType==='illustration'?'<span class="cover-label">표지 일러스트</span>':''}`:''}</div>
- <div class="copy"><span class="kind">${esc(kind)}</span><h3>${title}</h3>
+ <div class="copy"><span class="kind">${esc(kind)}${g.genre.includes("시험판")&&!kind.includes("시험판")?" · 시험판":""}</span><h3>${title}</h3>
  <p class="pitch">${esc(g.pitch||g.tagline||g.desc)}</p></div></${tag}>
  <button class="star" data-f="${id}" aria-label="${title} 즐겨찾기" aria-pressed="${f}">${f?'★':'☆'}</button>
  <div class="bottom"><button data-info="${id}" aria-label="${title} 상세">상세</button>
@@ -59,7 +59,7 @@ function card(g){
 function render(){
  const genre=$('genre').value, access=$('access').value,order=$('order').value,query=norm($('q').value);
  const list=games.filter(g=>{
-  if(tab==='fav'&&!hasFav(g)||tab==='recent'&&!time(g)||tab==='deck'&&(!g.deckMode||mode&&g.deckMode!==modes[mode]))return false;
+  if(tab==='instant'&&g.playAccess!=='anonymous'||tab==='fav'&&!hasFav(g)||tab==='recent'&&!time(g)||tab==='deck'&&(!g.deckMode||mode&&g.deckMode!==modes[mode]))return false;
   if(genre){
    const match=genre==='덱빌딩'?!!g.deckMode:genre==='카드'?!!g.deckMode||g.genre.includes('카드'):
      (g.groups||[]).includes(genre)||g.genre.includes(genre);
@@ -97,13 +97,14 @@ function show(g){
  <p class="kind">${esc([g.deckMode,...g.genre].filter(Boolean).join(' · '))}</p>
  ${g.tagline?`<b>${esc(g.tagline)}</b>`:''}
  <p>${esc(g.desc)}</p>
+ ${/터치|모바일/.test((g.controls||'')+g.title)?'<p class="kind">모바일 조작 지원</p>':''}
  ${g.steps?.length?`<details open><summary>처음 플레이하나요?</summary><ol>${g.steps.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol><p><b>조작</b> ${esc(g.controls)}</p>${g.tip?'<p><b>팁</b> '+esc(g.tip)+'</p>':''}</details>`:''}
  ${g.chapters?`<details open><summary>사건 바로가기</summary><ol>${g.chapters.map(([t,u])=>`<li><a class="chapter-link" href="${esc(u)}" data-p="${esc(g.id)}">${esc(t)}</a></li>`).join('')}</ol></details>`:''}
  <p class="save-note">${g.playAccess==='restricted'?'허용된 ChatGPT 계정이 필요해요. ':g.playAccess==='anonymous'?'로그인 없이 플레이할 수 있어요. ':''}
  ${esc(g.note)} ${g.cloudSave==='supported'?'기기 저장 · ChatGPT 계정 저장 지원':g.cloudSave==='none'?'계정 저장 미지원':g.cloudSave==='planned'?'계정 저장 추가 예정':''}</p>
  ${g.src?`<details><summary>개발 정보</summary><dl class="meta"><dt>원본 저장소</dt><dd>${esc(g.src)}</dd><dt>반영 커밋</dt><dd>${esc(g.commit)} · ${esc(g.commitKind)}</dd><dt>저장 상세</dt><dd>${esc(g.save)}</dd></dl></details>`:''}`:
  `<p>즐겨찾기와 최근 실행 기록은 이 브라우저에 남아요. 브라우저 데이터를 지우면 기기에 저장된 기록도 사라질 수 있어요.</p>
- <p>‘계정 필요’가 표시된 게임은 허용된 계정으로 열 수 있어요. 게임 이용 권한과 진행 기록 동기화는 별도예요.</p>
+ <p>실행 링크가 있는 게임은 로그인 없이 열 수 있어요. <a style="color:#95e5f5" href="playtest.html">플레이 테스트 목록 →</a></p>
  <p>목록 중 ${games.filter(g=>g.cloudSave==='supported').length}개는 ChatGPT 계정 저장을 지원해요. 기기를 바꾸기 전에 게임에서 저장 완료를 확인하세요.</p>`;
  $('action').innerHTML=g?.url?`<a class="play" href="${esc(g.url)}" data-p="${esc(g.id)}">바로 플레이</a>`:'';
  $('detail').showModal();$('detail').scrollTop=0;
@@ -132,7 +133,7 @@ for(const id of ['genre','order','access','q'])$(id).addEventListener(id==='q'?'
 $('modes').innerHTML=Object.entries(modes).map(([v,t])=>`<button data-mode="${v}">${t}</button>`).join('');
 async function loadCatalog(){
  try{
-  const res=await fetch('games.json?v=1.7.1');
+  const res=await fetch('games.json?v=1.7.2');
   if(!res.ok)throw Error();
   games=await res.json();
   const groups=[...new Set(games.flatMap(g=>g.groups||[]))].sort((a,b)=>a.localeCompare(b,'ko'));

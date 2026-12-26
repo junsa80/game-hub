@@ -96,3 +96,6 @@ nav{justify-content:space-between;gap:2px;margin-top:5px}nav button{font-size:.9
 .rows .go{padding:11px 5px}
 }
 @media(max-width:359px){header button,nav button,#modes button{padding:0 5px}.grid{gap:6px}h1{font-size:1.06rem}.rows .card{grid-template-columns:76px 1fr}.rows .thumb{width:76px}}
+.thumb img[src*="beauty-deck-v2"]{object-position:center 21%}
+.thumb img[src*="hunt-now-v2"]{object-position:center 33%}
+@media(max-width:520px){#tabs{gap:0;justify-content:space-between}#tabs button{padding-inline:2px;font-size:clamp(12px,3.55vw,15px);white-space:nowrap;letter-spacing:-.04em}}

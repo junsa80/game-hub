@@ -1,6 +1,6 @@
-const V='hub-v1.7.1';
-const A=['./','index.html','app.js?v=1.7.1','hub.css?v=1.7.1','games.json?v=1.7.1','manifest.webmanifest','icon-192.png'];
-const extra=['sfx/bgm.mp3','thumbs/hunt-now.webp','thumbs/beauty-deck.webp','thumbs/srpg-prototype.webp','thumbs/rune-territories.webp','thumbs/fantasy-eleven-cover-v1.webp'];
+const V='hub-v1.7.2';
+const A=['./','index.html','app.js?v=1.7.2','hub.css?v=1.7.2','games.json?v=1.7.2','manifest.webmanifest','icon-192.png'];
+const extra=['sfx/bgm.mp3','thumbs/hunt-now-v2.webp','thumbs/beauty-deck-v2.webp','thumbs/srpg-prototype.webp','thumbs/rune-territories.webp','thumbs/fantasy-eleven-cover-v1.webp'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(V);
  await c.addAll(A);
