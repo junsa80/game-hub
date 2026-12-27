@@ -12,6 +12,7 @@ let games=[],tab='all',mode='',rows=read('gamehub.layout')==='rows';
 const titles={all:'전체',instant:'바로 플레이',fav:'즐겨찾기',recent:'최근 실행',deck:'덱빌딩'};
 const modes={'':'모두','run':'원정형','duel':'대전형','board':'보드형'};
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/댁/g,'덱').replace(/deck[ -]?building/g,'덱빌딩').replace(/[\s·:._-]+/g,'');
+const gameVersion=g=>g.id==='arcana-defense'&&g.version?' v'+String(g.version).replace(/^v/i,''):'';
 const name=g=>g.shortTitle||g.title;
 const hasFav=g=>st.fav.includes(g.id);
 const time=g=>Number(st.recent[g.id])||0;
@@ -49,7 +50,7 @@ function card(g){
  <${tag} class="main" ${attrs} aria-label="${title}${g.url?' 실행':''}">
  <div class="thumb" style="--color:${esc(g.color||'#342853')}"><span aria-hidden="true">${esc(g.icon||'🎮')}</span>
  ${g.thumb?`<img src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">${g.coverType==='illustration'?'<span class="cover-label">표지 일러스트</span>':''}`:''}</div>
- <div class="copy"><span class="kind">${esc(kind)}${g.genre.includes("시험판")&&!kind.includes("시험판")?" · 시험판":""}</span><h3>${title}</h3>
+ <div class="copy"><span class="kind">${esc(kind)}${g.genre.includes("시험판")&&!kind.includes("시험판")?" · 시험판":""}</span><h3>${title}${esc(gameVersion(g))}</h3>
  <p class="pitch">${esc(g.pitch||g.tagline||g.desc)}</p></div></${tag}>
  <button class="star" data-f="${id}" aria-label="${title} 즐겨찾기" aria-pressed="${f}">${f?'★':'☆'}</button>
  <div class="bottom"><button data-info="${id}" aria-label="${title} 상세">상세</button>
@@ -92,7 +93,7 @@ function render(){
  $('grid').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><p>'+empty+'</p><button data-tab="all">전체 보기</button></div>';
 }
 function show(g){
- $('dialog-title').textContent=g?g.title:'저장 안내';
+ $('dialog-title').textContent=g?g.title+gameVersion(g):'저장 안내';
  $('info').innerHTML=g?`
  <p class="kind">${esc([g.deckMode,...g.genre].filter(Boolean).join(' · '))}</p>
  ${g.tagline?`<b>${esc(g.tagline)}</b>`:''}
@@ -133,7 +134,7 @@ for(const id of ['genre','order','access','q'])$(id).addEventListener(id==='q'?'
 $('modes').innerHTML=Object.entries(modes).map(([v,t])=>`<button data-mode="${v}">${t}</button>`).join('');
 async function loadCatalog(){
  try{
-  const res=await fetch('games.json?v=1.7.5');
+  const res=await fetch('games.json?v=1.7.6');
   if(!res.ok)throw Error();
   games=await res.json();
   const groups=[...new Set(games.flatMap(g=>g.groups||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
