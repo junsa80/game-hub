@@ -37,7 +37,52 @@ function fleetPanel(){
  }).join('');
  h+='<p id="fleetMsg" role="status">부재 중에도 최대 8시간 동안 크레딧과 부품을 모읍니다. 보스와 구역은 돌아온 뒤 이어서 진행합니다.</p>';
  if(trip)h+='<div class="parts">지난 부재 '+(trip.seconds<60?trip.seconds+'초':Math.floor(trip.seconds/60)+'분')+'<small>크레딧 +'+fmt(trip.coins)+' · 부품 +'+trip.parts+'</small></div>';
- return h
+ return h+'<button class="cost" data-tab="voyage">탐사정 파견 및 보상</button>'
+}
+
+let chosenRoute=s.lastReport?.dest??0,chosenPeriod=s.trips?1:0;
+const tripTime=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].slice(n>=3600?0:1).map(a=>String(a).padStart(2,'0')).join(':');
+function flightHud(){
+ const f=s.flight,n=remaining(),button=$('#expedition');
+ button.classList.toggle('running',!!f&&n>0);button.classList.toggle('ready',!!f&&!n);
+ set('#voyageTitle',!f?'탐사':n?'탐사 중':'회수');
+ if(!f||!menu.open||tab!=='voyage'||!$('#eta'))return;
+ if(!n){show('voyage');return}
+ set('#eta',tripTime(n));$('#course').style.width=(100-100*n/schedules[f.period].sec)+'%'
+}
+function routePanel(){
+ const f=s.flight,i=f?f.dest:chosenRoute,j=f?f.period:chosenPeriod,r=destinations[i],p=schedules[j],n=remaining(),done=f&&!n;
+ const span=j?p.name:'1분',lv=relicLevel(i);
+ let h='<section class="mission" style="--tone:'+r.color+'">';
+ if(!f){
+  h+='<div class="routes">'+destinations.map((x,k)=>'<button data-route="'+k+'" style="--tone:'+x.color+'" aria-pressed="'+(k===i)+'">'+svg(x.icon)+x.resource+' +'+p.loot[k]+'</button>').join('')+'</div>'
+ }
+ h+='<div class="sectorArt"><i></i><img src="ship.svg" alt=""><small>'+(f?(done?'귀환 완료':'탐사 중 · '+span):j?'탐사 목적지':'첫 탐사 · 1분')+'</small><strong>'+r.name+'</strong><span>'+r.resource+' +'+p.loot[i]+'　자료 +'+p.data+'</span></div>';
+ if(!f){
+  if(s.trips)h+='<div class="switch periods">'+schedules.map((x,k)=>k?'<button data-period="'+k+'" aria-pressed="'+(k===j)+'" class="'+(k===j?'selected':'')+'">'+x.name+'</button>':'').join('')+'</div>';
+  h+='<p>'+r.flavor+' '+['부품은 동행선 강화에','결정은 장비 획득에','코어는 영구 연구에'][i]+' 씁니다.</p>'
+ }else if(!done){
+  h+='<div class="parts"><b id="eta">'+tripTime(n)+'</b><small>단축 신호 '+f.signals+' / 3</small></div><div class="track"><div id="course" style="width:'+(100-100*n/p.sec)+'%"></div></div>'
+ }
+ h+='<div class="fit"><b>'+r.relic+' · '+(!lv?'첫 회수 시 획득':lv===5?'최대 레벨':'자료 '+s.scans[i]+' / '+milestones[lv])+'</b><small>'+relicText(i)+'</small></div>';
+ if(!f)h+='<button class="cost on launch" data-launch>'+span+' 탐사 시작</button><p>탐사정은 게임을 닫아도 실제 시간으로 이동합니다. 귀환 후 보상을 받으면 다시 파견할 수 있어요.</p>';
+ else if(done)h+='<button class="cost on launch" data-report="'+f.start+'">보상 받기 · '+r.resource+' +'+p.loot[i]+'</button>';
+ else h+='<button class="cost on launch" data-go>채굴 계속하기</button><p>'+(f.signals<3?'채굴 중 초록 신호를 누르면 한 번에 5%씩, 최대 3번 빨라집니다. ':'신호를 모두 모아 15% 단축했습니다. ')+'2배속과 관계없이 탐사는 게임을 닫아도 계속됩니다.</p>';
+ return h+'</section>'
+}
+function relicPanel(){
+ const f=s.lastReport;
+ let h='';
+ if(f){
+  const r=destinations[f.dest],p=schedules[f.period];
+  h='<div class="fit" role="status"><b>최근 회수 · '+r.resource+' +'+p.loot[f.dest]+' · 자료 +'+p.data+'</b><small>'+r.relic+(f.improved?' Lv.'+relicLevel(f.dest)+' 달성':' 자료 축적')+(s.relic===f.dest?' · 장착 중':'')+'</small></div>'
+ }
+ h+='<p>목적지마다 탐사 자료가 쌓여 유물이 자동으로 강화됩니다. 한 번에 하나만 장착할 수 있어요.</p>';
+ h+=destinations.map((r,i)=>{
+  const lv=relicLevel(i),current=s.relic===i;
+  return '<div class="artifact" style="--tone:'+r.color+'"><div class="row">'+svg(r.icon)+'<div>'+r.relic+(lv?' Lv.'+lv:'')+'<small>'+r.name+' · '+(lv===5?'최대 레벨':'자료 '+s.scans[i]+' / '+milestones[lv])+'</small></div><button class="cost '+(current?'on':'')+'" '+(!lv?'data-target="'+i+'"':'data-relic="'+i+'"')+(current?' disabled':'')+'>'+(!lv?'탐사':current?'장착 중':'장착')+'</button></div><p>'+relicText(i)+'</p></div>'
+ }).join('');
+ return h+'<button class="cost on" data-tab="voyage">'+(s.flight?'진행 상황 보기':'다음 탐사 선택')+'</button>'
 }
 
 function notify(t,d=1750,important=false){clearTimeout(toastTimer);$('#note').classList.toggle('important',important);set('#note',t);$('#note').style.opacity=1;toastTimer=setTimeout(()=>$('#note').style.opacity=0,d)}
@@ -52,12 +97,13 @@ document.addEventListener('pointerdown',wake,{passive:true});
 $('footer').innerHTML=upgrades.map((u,i)=>'<button data-up="'+i+'"><span>'+svg(icons[i])+'<b>'+u+'<small></small></b></span><div class="buy">'+svg('coin')+'<span></span></div></button>').join('');
 const buttons=[...document.querySelectorAll('footer button')];
 function hud(){
+ flightHud();
  set('#money',fmt(s.money));set('#gems',fmt(s.gems));set('#sec',(guardian()?'S · ':'SECTOR ')+String(s.z).padStart(2,'0'));set('#zone',guardian()?bosses[bossType()][0]:areas[biome()][0]);
  let pct=Math.floor((1-s.blocks.length/s.total)*100);
  let core=guardian();
  if(core)pct=s.blocks.length>1?Math.ceil(100*s.blocks.slice(1).reduce((sum,b)=>sum+b.h/b.m,0)/(core.count||3)):Math.ceil(core.h/core.m*100);set('#pct',core?(s.blocks.length>1?'위성 '+(s.blocks.length-1):'HP '+pct+'%'):pct+'%');$('#prog').style.width=pct+'%';
  set('#auto',focus?'집중 채굴':'자동 채굴');$('#auto').classList.toggle('manual',!!focus);
- set('#hint',focus?'피해 +40% · 눌러서 해제':['광석을 눌러 집중 채굴','얼음층 · 융해 광선 추천','장갑석 · 융해 광선 추천','초록 송신석부터 파괴','외곽을 캐면 중심핵 개방'][biome()]);
+ set('#hint',focus?'피해 +40% · 눌러서 해제':['광석을 눌러 집중 채굴','얼음층 · 융해 랜스 추천','장갑석 · 융해 랜스 추천','초록 송신석부터 파괴','외곽을 캐면 중심핵 개방'][biome()]);
  const arms=$('[data-tab=arms]'),m=mode();
  if(arms.dataset.current!==String(m)){
   arms.dataset.current=m;$('#gunIcon').innerHTML=svg(weapons[m].icon);set('#gunName','무기');arms.title=weapons[m].name+' · 무기 변경 및 코어 연구'
@@ -115,8 +161,8 @@ function collect(){
 
 function show(t){
  tab=t;if(!menu.open)menu.showModal();
- set('h2',({fleet:'동행 함대',arms:'무기고',lab:'연구소',pilot:'채굴 자동화',gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
- let h=tab==='fleet'?fleetPanel():tab==='arms'?arsenalPanel():tab==='lab'?labPanel():tab==='pilot'?automatePanel():'';
+ set('h2',({voyage:'탐사 관제실',relics:'탐사 유물',fleet:'동행 함대',arms:'무기고',lab:'연구소',pilot:'채굴 자동화',gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
+ let h=tab==='voyage'?routePanel():tab==='relics'?relicPanel():tab==='fleet'?fleetPanel():tab==='arms'?arsenalPanel():tab==='lab'?labPanel():tab==='pilot'?automatePanel():'';
  if(tab==='gear'){
   h='<p>결정 <b>◆ '+fmt(s.gems)+'</b> 보유 · 최대 2개를 장착합니다.<br>같은 장비가 나오면 자동으로 합성되어 강화됩니다.</p>';
   h+=gear.map(([name,ic,desc,a,d],i)=>{
@@ -133,13 +179,27 @@ function show(t){
   h='<div class="fit"><b>'+(s.z-biome()+4)+'구역 · '+boss[0]+'</b><small>'+boss[1]+'</small></div><p>구역을 돌파할 때마다 드릴 기본 피해가 4.5% 증가합니다.</p>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>헬리오 마이너 v1.2 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>드릴 피해 '+fmt(damage())+' · 초당 '+rate().toFixed(1)+'회<small>지원 드론 피해 '+fmt(dronePower())+' · 기본 수익 '+fmt(value())+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p><button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
- if(tab==='help')h='<p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v1.3 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>드릴 피해 '+fmt(damage())+' · 초당 '+rate().toFixed(1)+'회<small>지원 드론 피해 '+fmt(dronePower())+' · 기본 수익 '+fmt(value())+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p><button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='help')h='<p><b>탐사</b>에서 부품, 결정, 코어 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
+ if(['voyage','relics','map'].includes(tab)){
+  h='<div class="switch">'+['voyage','relics','map'].map((k,i)=>'<button data-tab="'+k+'" class="'+(k===tab?'selected':'')+'">'+['파견','유물','항성 지도'][i]+'</button>').join('')+'</div>'+h
+ }
  detail.innerHTML=h;
 }
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;
  let d=b.dataset;
+ if(d.route!=null){chosenRoute=+d.route;show('voyage')}
+ if(d.period!=null){chosenPeriod=+d.period;show('voyage')}
+ if(d.target!=null){chosenRoute=+d.target;show('voyage');menu.scrollTop=0}
+ if(d.launch!=null&&dispatch(chosenRoute,chosenPeriod)){
+  menu.close();notify(destinations[chosenRoute].name+' 출발 · 초록 신호를 누르면 시간 단축',3400,true)
+ }
+ if(d.report!=null&&report(+d.report)){
+  chosenPeriod=s.lastReport.period||1;chosenRoute=s.lastReport.dest;
+  show('relics');menu.scrollTop=0;ping(1240,.28)
+ }
+ if(d.relic!=null&&setRelic(+d.relic))show('relics');
  if(d.gun!=null&&s.z>=weapons[+d.gun].z){
   clearEvent('swap');s.gun=+d.gun;s.autoGun=false;previous=null;menu.close();notify(weapons[s.gun].name+' 장착')
  }
@@ -200,5 +260,6 @@ function frame(t){
  if(!document.hidden&&!menu.open){work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d}draw();if(t-lastHud>90){hud();lastHud=t}}
  requestAnimationFrame(frame)
 }
+setInterval(()=>{if(menu.open&&!document.hidden)flightHud()},400);
 offline();hud();soundIcon();resize();requestAnimationFrame(frame);
 setInterval(()=>{if(!document.hidden)save()},4000)

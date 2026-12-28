@@ -90,7 +90,7 @@ function draw(){
   }light(x,y,.84,p.c,1)
  }
  g.globalAlpha=1;
- for(let p of waves){ring(p.x,p.y,3.8*(1-p.t/.43),p.c||'#ffac51',p.t*.66);light(p.x,p.y,4,p.c||'#ff5a09',p.t*2)}
+ for(let p of waves){ring(p.x,p.y,(p.size||3.8)*(1-p.t/.43),p.c||'#ffac51',p.t*.66);light(p.x,p.y,p.size||4,p.c||'#ff5a09',p.t*2)}
  for(let p of sparks){g.globalAlpha=Math.min(1,p.t*5);g.fillStyle=p.c;g.fillRect(p.x,p.y,p.r,p.r*1.2)}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  if(target&&target.h>0){
@@ -99,6 +99,7 @@ function draw(){
   let y=b.y+(b.active?2.52:b.k==='node'?1.45:.94),bw=b.active?4:2;
   g.fillStyle='#06102b';g.fillRect(b.x-bw/2,y,bw,.25);g.fillStyle='#83ffe4';g.fillRect(b.x-bw/2+.04,y+.04,(bw-.08)*b.h/b.m,.16)
  }
+ drawBeacon();
  companion();
  if(s.lv[3]){
   let {x,y}=drone();g.save();g.translate(x,y);g.rotate(clock*.82);light(0,0,1.3,'#87ffe7',.5);
@@ -106,6 +107,13 @@ function draw(){
  }
  g.save();g.translate(ship.x,ship.y);g.rotate(ship.a);let size=clamp(74/unit,3.65,4.6);g.scale(size/4,size/4);
  for(let i of [-.65,0,.65]){let l=(s.boost?2.45:1.13)*(.86+.2*cos(clock*47+i));light(-2,i,1.1,'#12dfff',.72);poly([[-1.78,i-.19],[-2-l,i],[-1.78,i+.19]],'#21d3ff');poly([[-1.78,i-.13],[-2-l*.62,i],[-1.78,i+.13]],'#f5ffff')}
+ if(s.relic>=0){
+  const tone=destinations[s.relic].color;
+  for(let i of [-1,1]){
+   const y=i*(1.3+.06*cos(clock*2.7));
+   light(-.4,y,.69,tone,.83);poly(hex(.19,-.4,y),tone,'white',.032)
+  }
+ }
  g.drawImage(sprite,-2,-1.333,4,2.666);
  const gun=mode(),tint=weapons[gun].tint;
  if(gun>0){
@@ -185,4 +193,19 @@ function companion(){
  circle(.12,0,.175,color);circle(.16,-.05,.075,'white');
  if(lv>=4){ring(0,0,1.02,color+'bb',.035);for(let i=0;i<3;i++){let p=clock*2+i*TAU/3;circle(cos(p),sin(p),.092,color)}}
  g.restore()
+}
+
+function drawBeacon(){
+ refreshBeacon();
+ if(!beacon)return;
+ g.save();g.translate(beacon.x,beacon.y);
+ const k=.5+.5*cos(clock*3.4);
+ light(0,0,1.9,'#52ffae',.42+.2*k);
+ poly(hex(.85),'#064637ee','#9fffc5',.085);
+ ring(0,0,1.02+.32*k,'#7bffc4',.058);
+ for(let i=0;i<3;i++){
+  g.beginPath();g.arc(0,0,.32+i*.17,-2.36,-.78);
+  g.lineWidth=.09;g.strokeStyle='#e2fff7';g.stroke()
+ }
+ circle(0,0,.135,'#fff');poly([[-.06,.1],[.06,.1],[.21,.56],[-.21,.56]],'#9cffd0');g.restore()
 }

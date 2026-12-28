@@ -136,3 +136,24 @@ nav button[data-tab=fleet]{border-color:var(--ship)}
 @media(max-width:415px){#stage{width:80vw}#stage strong{font-size:15px}#stage>div{gap:5px}#hint{font-size:12px}}
 @media(orientation:landscape) and (max-height:570px){nav{gap:4px}nav button{height:clamp(29px,9vh,48px)}nav svg{height:19px;margin-bottom:1px}#feed{top:45px}#feed>div{font-size:12px;padding:5px 9px}}
 @media(orientation:landscape) and (max-height:446px){nav svg{display:none}nav button{height:clamp(25px,8.5vh,37px)}}
+.routes{display:flex;gap:6px;margin-top:14px}
+.routes button{flex:1;background:#0d1934;border:1px solid #44618c;border-radius:12px;padding:10px 0;font-size:14px;white-space:nowrap}
+.routes button[aria-pressed=true]{color:var(--tone);border-color:var(--tone);box-shadow:inset 0 0 17px #6291db42}
+.routes svg{display:block;width:29px;height:29px;margin:0 auto 5px}
+.sectorArt{position:relative;isolation:isolate;overflow:hidden;margin:12px 0;border-radius:15px;padding:17px 15px;background:linear-gradient(90deg,#050e27 1%,#081235c7 47%,#16133826),url(space.webp) 50% 40% / cover;border:1px solid #58649c82}
+.sectorArt small,.sectorArt span{display:block;font-size:13px;color:var(--tone)}
+.sectorArt strong{display:block;font-size:23px;margin:4px 0 9px;letter-spacing:-.7px}
+.sectorArt span{font-size:15px;color:white}
+.sectorArt i{position:absolute;width:100px;height:100px;border-radius:50%;right:5%;top:10%;z-index:-1;background:radial-gradient(circle at 23% 17%,white,var(--tone) 13%,transparent 53%,#090f2b 82%),repeating-linear-gradient(15deg,#19285266 0 3px,#190f2d99 8px 11px),var(--tone);box-shadow:0 0 22px var(--tone),inset 1px 1px 8px white}
+.sectorArt i:after{content:'';position:absolute;inset:30px -34px;border-radius:50%;border:5px double var(--tone);border-top-color:transparent;transform:rotate(-25deg)}
+.sectorArt img{width:63px;position:absolute;bottom:2px;right:26%;transform:rotate(-20deg);filter:drop-shadow(-5px 2px 6px #42c7ff);z-index:-1}
+.mission .fit b,.mission .parts b,.artifact .row{color:var(--tone)}
+.mission .launch{font-size:16px;margin-top:14px;width:100%;padding:13px}
+#eta{font-size:21px;font-variant-numeric:tabular-nums}
+.track{height:5px;border-radius:6px;margin:-4px 0 16px;overflow:hidden;background:#38517b}
+#course{height:100%;background:var(--tone)}
+.artifact{border-top:1px solid #536a9d77;padding:10px 0}
+.artifact .row{padding:0;border:none;font-size:15px;gap:8px}
+.artifact .row small,.artifact p{margin:4px 0 0;font-size:13px}
+.artifact .cost{padding:11px 6px}
+@media(max-width:391px){.sectorArt i{width:76px;height:76px;top:15%}.sectorArt i:after{inset:24px -24px}.sectorArt img{width:43px;right:21%}.sectorArt{padding:12px}.routes button{font-size:13px}.mission p{font-size:13px}}

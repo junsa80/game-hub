@@ -17,12 +17,12 @@ const areas=[
  ['이온 성운','초록 송신석이 남아 있으면 다른 광석의 피해가 65% 줄어듭니다.'],
  ['태양의 심장','금빛 위성에 피해 3배. 서로 다른 금빛 위성 2개를 직접 누르면 코어를 하나 더 얻습니다.']
 ];
-let s={journal:[],fitted:0,escort:0,ranks:[0,0,0],parts:3,work:0,marks:0,gun:0,autoGun:false,autoBoost:false,smartBuy:0,priority:0,pace:1,lab:[0,0,0],cores:0,orbitTime:0,z:1,money:60,gems:3,lv:[1,1,1,0],gear:[1,0,0,0,0,0],slots:[0],taken:[0,0,0,0],stats:[0,0,0,0],charge:100,boost:0,sound:true,paused:false,blocks:[],total:0,time:Date.now(),seed:1729,warp:0};
+let s={flight:null,trips:0,scans:[0,0,0],relic:-1,lensHits:0,goldCount:0,pulseLeft:4,journal:[],fitted:0,escort:0,ranks:[0,0,0],parts:3,work:0,marks:0,gun:0,autoGun:false,autoBoost:false,smartBuy:0,priority:0,pace:1,lab:[0,0,0],cores:0,orbitTime:0,z:1,money:60,gems:3,lv:[1,1,1,0],gear:[1,0,0,0,0,0],slots:[0],taken:[0,0,0,0],stats:[0,0,0,0],charge:100,boost:0,sound:true,paused:false,blocks:[],total:0,time:Date.now(),seed:1729,warp:0};
 try{let old=JSON.parse(localStorage.getItem(KEY));if(old&&old.z>=1&&Array.isArray(old.blocks)){Object.assign(s,old);if(old.cores==null)s.cores=Math.floor(s.stats[3]/5)*2}}catch{}
 const weapons=[
  {name:'펄스 드릴',icon:'power',z:1,tint:'#44eaff',desc:'한 곳에 화력을 집중합니다. 같은 광석을 연속 타격하면 피해가 15%씩 최대 90%까지 증가합니다.'},
  {name:'체인 아크',icon:'arc',z:1,tint:'#ca87ff',desc:'주 대상에 75% 피해를 주고 3곳까지 번집니다. 밀집된 광맥과 얼음층을 빠르게 걷어냅니다.'},
- {name:'융해 광선',icon:'heat',z:2,tint:'#ff8756',desc:'장갑과 얼음층을 무시하고 장갑석·얼음·중심핵에 2배 피해를 줍니다. 일반 광석 피해는 85%입니다.'},
+ {name:'융해 랜스',icon:'heat',z:2,tint:'#ff8756',desc:'장갑과 얼음층을 무시하고 장갑석·얼음·중심핵에 2배 피해를 줍니다. 일반 광석 피해는 85%입니다.'},
  {name:'중력 포탄',icon:'shell',z:4,tint:'#84ffae',desc:'발사 간격이 2.4배 길지만 직격 시 2.6배, 주변 2칸에 75% 피해를 줍니다. 송신석의 방어막을 무시합니다.'}
 ];
 const studies=[
@@ -36,6 +36,94 @@ const priorityNames=['가까운 곳','화약석','금광','송신석'];
 const targets=['','bomb','gold','shield'];
 const guardian=()=>s.blocks.find(b=>b.k==='core'&&b.active);
 const weak=b=>b.k==='node'&&b===s.blocks[1+Math.floor(s.orbitTime/4.5)%(s.blocks.length-1)];
+// Exploration uses real time. An expedition is immutable except for up to three
+// signal boosts. Its entire payout and the cleared job share one save operation.
+const destinations=[
+ {name:'유리 고리',resource:'부품',key:'parts',icon:'fleet',color:'#67f4ff',relic:'쌍성 렌즈',flavor:'빙하 속에 잠든 조선소를 수색합니다.'},
+ {name:'자수정 성운',resource:'결정',key:'gems',icon:'gem',color:'#e4a0ff',relic:'광맥 나침반',flavor:'금빛 광맥에서 결정을 분리합니다.'},
+ {name:'일식 요새',resource:'코어',key:'cores',icon:'shell',color:'#ffc36c',relic:'일식 발생기',flavor:'옛 위성 기지에서 동력원을 회수합니다.'}
+];
+const schedules=[
+ {name:'첫 탐사',sec:60,loot:[3,5,1],data:1},
+ {name:'10분',sec:600,loot:[4,8,1],data:1},
+ {name:'1시간',sec:3600,loot:[20,36,5],data:5},
+ {name:'8시간',sec:28800,loot:[120,200,30],data:30}
+];
+const milestones=[1,4,12,30,70];
+function relicLevel(i){return milestones.filter(n=>s.scans[i]>=n).length}
+function relicText(i,lv=Math.max(1,relicLevel(i))){
+ return [
+  '주무기 7회 발사마다 주변에 보조 광선 2발을 쏩니다. 한 발당 기본 피해의 '+(55+lv*15)+'%.',
+  '금광 '+(8-lv)+'개를 캘 때마다 결정 1개를 추가로 얻습니다.',
+  '보스전에서 '+(15-lv)+'초마다 전자기파를 방출해 모든 위성의 방벽을 한 겹 벗기고, 노출된 위성과 핵에 기본 피해의 '+(4+lv)+'배를 가합니다.'
+ ][i]
+}
+function remaining(now=Date.now()){
+ if(!s.flight)return 0;
+ return clamp(Math.ceil((s.flight.end-now)/1000),0,schedules[s.flight.period].sec)
+}
+function dispatch(dest,period,now=Date.now()){
+ if(s.flight||!Number.isInteger(dest)||!Number.isInteger(period)||!destinations[dest]||!schedules[period]||((period===0)!==(s.trips===0)))return false;
+ let duration=schedules[period].sec*1000;
+ s.flight={dest,period,start:now,end:now+duration,signals:0,readyAt:now};
+ return true
+}
+function report(id,now=Date.now()){
+ const f=s.flight;
+ if(!f||id!==f.start||remaining(now))return null;
+ const route=destinations[f.dest],plan=schedules[f.period],lv=relicLevel(f.dest);
+ s[route.key]+=plan.loot[f.dest];s.scans[f.dest]+=plan.data;
+ s.trips++;s.flight=null;
+ if(s.relic===-1)s.relic=f.dest;
+ const result={dest:f.dest,period:f.period,improved:relicLevel(f.dest)>lv};
+ s.lastReport=result;return result
+}
+function setRelic(i){
+ if(!relicLevel(i))return false;
+ s.relic=i;return true
+}
+let beacon=null;
+function refreshBeacon(now=Date.now()){
+ const f=s.flight;
+ if(!f||f.signals>=3||now<f.readyAt||!remaining(now)||guardian()||s.warp){beacon=null;return}
+ if(!beacon||beacon.h<=0||!s.blocks.includes(beacon)){
+  const rocks=s.blocks.filter(v=>v.k==='rock'&&v.h>0&&v!==target);
+  beacon=rocks.length?rocks[Math.floor(rocks.length*.55)]:null
+ }
+}
+function decode(b,now=Date.now()){
+ const f=s.flight;
+ if(!b||beacon!==b||!f||!remaining(now)||f.signals>=3||now<f.readyAt)return false;
+ const cut=Math.min(schedules[f.period].sec*50,Math.max(0,f.end-now));
+ f.end-=cut;f.signals++;f.readyAt=now+12000;beacon=null;
+ scatter(b,'#9bffb5',18);waves.push({...b,t:.43,c:'#74ffbb'});ping(1450,.24);
+ notify('탐사 신호 '+f.signals+'/3 · '+Math.ceil(cut/1000)+'초 단축',1650,true);
+ save();return true
+}
+function lensShot(b){
+ if(s.relic!==0||++s.lensHits<7)return;
+ s.lensHits=0;
+ const options=s.blocks.filter(n=>!locked(n)).sort((u,v)=>len(u,b)-len(v,b));
+ for(let i=0;i<2;i++){
+  const n=options[i]?.h>0?options[i]:options.find(v=>v.h>0);
+  if(!n||n.h<=0)continue;
+  beams.push({x:ship.x+(i?1:-1),y:ship.y,b:n,t:.19,c:'#5ff8ff'});
+  blast(n,damage()*(.55+.15*relicLevel(0)),'lens')
+ }
+}
+function pulse(dt){
+ if(s.relic!==2||!guardian())return;
+ s.pulseLeft-=dt;
+ if(s.pulseLeft>0)return;
+ const lv=relicLevel(2);s.pulseLeft=15-lv;
+ waves.push({x:0,y:0,t:.43,c:'#ff9352',size:8});
+ for(const b of [...s.blocks]){
+  if(b.plates>0){b.plates--;scatter(b,'#ffc36c',9)}
+  else blast(b,damage()*(4+lv),'pulse')
+ }
+ ping(255,.32,'triangle')
+}
+
 // Select from the current board only. Keep the last fitted weapon during warp.
 function plan(){
  const g=guardian(),n=s.blocks.length;
@@ -61,7 +149,7 @@ function syncGun(first=false){
  let [next,why]=plan();
  if(next===s.fitted)return;
  s.fitted=next;previous=null;
- if(!first)record('swap',why+' → '+weapons[next].name+' 자동 교체')
+ if(!first)record('swap',why+' → '+weapons[next].name+(next===3?'으로':'로')+' 자동 교체')
 }
 function toggleGun(){
  if(s.autoGun){s.gun=mode();s.autoGun=false}
@@ -129,7 +217,7 @@ function automate(dt){
  }
 }
 function activateCore(){
- const core=s.blocks[0];core.active=true;s.orbitTime=0;s.marks=0;
+ const core=s.blocks[0];core.active=true;s.orbitTime=0;s.pulseLeft=4;s.marks=0;
  const count=3+bossType();core.count=count;
  core.m=core.h=hp()*48;
  for(let n=0;n<count;n++)s.blocks.push({k:'node',n,plates:4,crackAt:0,x:0,y:0,h:hp()*18,m:hp()*18,v:n*.25});
@@ -178,6 +266,7 @@ function shoot(b){
   for(let n of close)blast(n,amount*.75,'shell',id)
  }
  for(let n of coil)if(n.h>0){beams.push({x:b.x,y:b.y,b:n,t:.12,c:'#ac7cff'});blast(n,amount*eff(0),'arc')}
+ lensShot(b);
  ping([400,720,240,130][id]*(s.boost?1.35:1),id===3?.22:.075,id===2?'sine':'triangle',.023)
 }
 
@@ -213,7 +302,10 @@ function generate(){
 if(!s.total)generate();else for(let b of s.blocks)delete b.flash;
 syncGun(true);
 let canSave=true;
-function save(){try{s.time=Date.now();localStorage.setItem(KEY,JSON.stringify(s))}catch{canSave=false}}
+function save(){
+ try{s.time=Date.now();localStorage.setItem(KEY,JSON.stringify(s));canSave=true}
+ catch{canSave=false}
+}
 function offline(){
  if(s.paused)return;
  let seconds=clamp((Date.now()-s.time)/1000,0,8*3600);
@@ -229,7 +321,7 @@ function pick(x,y){
  let b=s.blocks.filter(b=>Math.hypot(x-b.x,y-b.y)<(b.k==='node'?1.65:b.active?2.2:1.04)).sort((a,b)=>len(a,{x,y})-len(b,{x,y}))[0];
  if(!b)return;
  if(locked(b)){notify(b.active?'수호 위성을 모두 파괴하세요':'주변 광석을 모두 캐면 핵이 열립니다');return}
- strike(b);focus=target=b;ping(480,.06);
+ decode(b);strike(b);focus=target=b;ping(480,.06);
 }
 function scatter(b,color,n,force=1){
  for(let i=0;i<n;i++){
@@ -260,6 +352,9 @@ function blast(b,amount,type,gun=-1){
  let bonus=Math.ceil(value()*(k==='gold'?6:k==='core'?25:1));
  s.money+=bonus;s.stats[0]++;combo++;
  scatter(b,k==='gold'?'#ffcd57':k==='bomb'?'#ff6246':'#87c4ff',12);
+ if(k==='gold'&&s.relic===1&&++s.goldCount>=8-relicLevel(1)){
+  s.goldCount=0;s.gems++;pop({...b,y:b.y-.9},'나침반 ◆ +1','#efb6ff')
+ }
  if(k==='gem'){s.gems++;pop(b,'◆ +1','#efb6ff')}
  else if(k==='iceblue'){s.charge=Math.min(100,s.charge+8);pop(b,'⚡ +8%','#84fff9')}
  else if(k==='shield')pop(b,'송신석 파괴','#7affa6');
@@ -307,6 +402,7 @@ function tick(dt){
   droneCd=.88;let b=s.blocks.find(n=>n.k==='shield')||s.blocks.find(n=>n.k==='bomb')||s.blocks.find(n=>!locked(n));
   if(b){beams.push({...drone(),b,t:.17,c:'#a4ff6d'});blast(b,dronePower(),'drone')}
  }
+ pulse(dt);
  if(combo)ping(combo>1?975:755,.1,'sine',.04);
  if(combo>2){
   pop(ship,combo+' 연쇄!','#a1fff7');s.charge=Math.min(100,s.charge+combo*2)
