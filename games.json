@@ -10,18 +10,18 @@
     ],
     "icon": "✦",
     "color": "#392366",
-    "url": "https://arcana-moon-7821.sajuyoon.chatgpt.site/?v=1.2.1",
+    "url": "https://arcana-moon-7821.sajuyoon.chatgpt.site/?v=1.2.2",
     "public": true,
     "playAccess": "anonymous",
     "cloudSave": "none",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "tagline": "마지막 종소리 대신 강물에서 별이 솟구쳤다.",
     "steps": [
       "첫 출전에서 세 영웅 중 한 명을 고르세요. 전투 중에 동료가 합류합니다.",
       "승리하면 한 영웅의 전용 조각을 얻어요. 초록 점이 뜬 초상화를 누르고 육성에서 레벨을 올리세요.",
       "2구역부터 영웅들이 직접 싸워요. 4구역을 돌파하면 연구 기록으로 전체 영웅을 강화할 수 있어요."
     ],
-    "controls": "영입과 강화는 세 장 중 한 장만 고르면 돼요. 전투 하단에서 배속을, 설정에서 영입과 카드 자동 선택을 바꾸세요.",
+    "controls": "군단전 강화는 전투 시간 6·17·28초에 진행돼요. 직접 고르려면 전투 하단에서 ‘직접 선택’으로 바꾸세요. 설정에서 동료 영입도 자동화할 수 있어요.",
     "tip": "마지막으로 레벨을 올린 영웅이 리더 후보에 등장해요. 출전하지 않은 동료도 조각을 받을 수 있어요.",
     "thumb": "thumbs/arcana-defense.svg",
     "groups": [
