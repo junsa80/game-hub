@@ -12,11 +12,19 @@ document.addEventListener('pointerdown',wake,{passive:true});
 $('footer').innerHTML=upgrades.map((u,i)=>'<button data-up="'+i+'"><span>'+svg(icons[i])+'<b>'+u+'<small></small></b></span><div class="buy">'+svg('coin')+'<span></span></div></button>').join('');
 const buttons=[...document.querySelectorAll('footer button')];
 function hud(){
- set('#money',fmt(s.money));set('#gems',fmt(s.gems));set('#sec','SECTOR '+String(s.z).padStart(2,'0'));set('#zone',areas[biome()][0]);
+ set('#money',fmt(s.money));set('#gems',fmt(s.gems));set('#sec','SECTOR '+String(s.z).padStart(2,'0'));set('#zone',guardian()?'핵 공략':areas[biome()][0]);
  let pct=Math.floor((1-s.blocks.length/s.total)*100);
- set('#pct',pct+'%');$('#prog').style.width=pct+'%';
+ let core=guardian();if(core)pct=s.blocks.length>1?Math.floor((4-s.blocks.length)/3*100):Math.ceil(core.h/core.m*100);set('#pct',core?(s.blocks.length>1?'위성 '+(s.blocks.length-1):'HP '+pct+'%'):pct+'%');$('#prog').style.width=pct+'%';
  set('#auto',focus?'집중 채굴':'자동 채굴');$('#auto').classList.toggle('manual',!!focus);
- set('#hint',focus?'피해 +40% · 눌러서 해제':['광석을 눌러 집중 채굴','얼음층 · 열 관통탄 추천','장갑석 · 열 관통탄 추천','초록 송신석부터 파괴','외곽을 캐면 중심핵 개방'][biome()]);
+ set('#hint',focus?'피해 +40% · 눌러서 해제':['광석을 눌러 집중 채굴','얼음층 · 융해 광선 추천','장갑석 · 융해 광선 추천','초록 송신석부터 파괴','외곽을 캐면 중심핵 개방'][biome()]);
+ const arms=$('[data-tab=arms]'),m=mode();
+ if(arms.dataset.current!==String(m)){
+  arms.dataset.current=m;$('#gunIcon').innerHTML=svg(weapons[m].icon);set('#gunName',['무기','아크','융해','중력'][m]);arms.title=weapons[m].name+' · 무기 변경 및 코어 연구'
+ }
+ arms.classList.toggle('ready',s.cores>=Math.min(...s.lab.map((_,i)=>studyCost(i))));
+ $('[data-tab=pilot]').classList.toggle('running',!!(s.smartBuy||s.autoGun||s.autoBoost||s.priority));
+ set('#pace',s.pace+'×');
+ if(core)set('#hint',s.blocks.length>1?'금빛 위성 피해 3배':'중심핵 집중 공격');
  let wait=s.boost>0||s.charge<100;
  $('#boost').style.setProperty('--charge',(s.boost?s.boost/7*100:s.charge)+'%');$('#boost').classList.toggle('wait',wait);
  set('#cool',s.boost?Math.ceil(s.boost)+'초':wait?Math.floor(s.charge)+'%':'');
@@ -28,17 +36,43 @@ function hud(){
 function soundIcon(){$('#audio').innerHTML=svg(s.sound?'sound':'mute');$('#audio').setAttribute('aria-label',s.sound?'효과음 끄기':'효과음 켜기')}
 function upgrade(i){
  if(s.money<cost(i)){notify(fmt(cost(i)-s.money)+' 크레딧 더 필요');return}
- s.money-=cost(i);s.lv[i]++;s.stats[1]++;notify(upgrades[i]+' Lv.'+s.lv[i]+' · '+['한 발당 피해 '+fmt(damage()),'초당 '+rate().toFixed(1)+'회','기본 수익 '+fmt(value()),'드론 피해 '+fmt(dronePower())][i]);ping(940);hud();save()
+ invest(i);notify(upgrades[i]+' Lv.'+s.lv[i]+' · '+['한 발당 피해 '+fmt(damage()),'초당 '+rate().toFixed(1)+'회','기본 수익 '+fmt(value()),'드론 피해 '+fmt(dronePower())][i]);ping(940);hud();save()
 }
 function boost(){
  if(s.boost>0)return;
  if(s.charge<100){notify('파란 결정으로 충전을 앞당기세요');return}
  s.charge=0;s.boost=7;s.stats[2]++;ping(1080,.33,'triangle');notify('7초간 공격 속도 ×2.1 · 피해 ×1.7');save();hud()
 }
+function arsenalPanel(){
+ let active=mode(),rec=recommended();
+ let html='<div class="switch"><button data-tab="arms" class="selected">주무기</button><button data-tab="lab">코어 연구 · '+s.cores+'</button></div>';
+ html+='<p>구역에 들어가면 새 무기가 열립니다. 하단의 드릴 출력과 회전 속도 강화는 모든 무기에 적용됩니다.</p>';
+ html+=weapons.map((gun,i)=>{
+  let lock=s.z<gun.z,using=active===i;
+  return '<div class="row gun '+(using?'equipped':'')+'">'+svg(gun.icon)+'<div>'+gun.name+(rec===i?' <b>추천</b>':'')+'<small>'+gun.desc+'</small></div>'+(lock?'<small>'+gun.z+'구역<br>해금</small>':'<button data-gun="'+i+'" class="cost '+(using?'on':'')+'">'+(using?(s.autoGun?'자동':'사용 중'):'장착')+'</button>')+'</div>'
+ }).join('');
+ return html+'<button class="cost '+(s.autoGun?'on':'')+'" data-toggle="autoGun">추천 무기 자동 교체 '+(s.autoGun?'켜짐':'꺼짐')+'</button><p>직접 장착하면 자동 교체가 해제됩니다.</p>'
+}
+function labPanel(){
+ return '<div class="switch"><button data-tab="arms">주무기</button><button data-tab="lab" class="selected">코어 연구 · '+s.cores+'</button></div><p>5구역마다 중심핵을 파괴하면 연구용 코어 2개를 얻습니다. 연구 효과는 모든 구역에 유지됩니다.</p>'+studies.map(([name,icon,desc,step],i)=>'<div class="row">'+svg(icon)+'<div>'+name+' Lv.'+s.lab[i]+'<small>'+desc+' +'+s.lab[i]*step+'% → +'+(s.lab[i]+1)*step+'%</small></div><button data-study="'+i+'" class="cost '+(s.cores>=studyCost(i)?'on':'poor')+'">코어 '+studyCost(i)+'</button></div>').join('')+'<p id="result">보유 코어 '+s.cores+'개 · 다음 중심핵은 '+(s.z-biome()+4)+'구역에 있습니다.</p>'
+}
+function options(key,labels){
+ return '<div class="switch">'+labels.map((v,i)=>!v?'':'<button data-key="'+key+'" data-val="'+i+'" class="'+(s[key]===i?'selected':'')+'" aria-pressed="'+(s[key]===i)+'">'+v+'</button>').join('')+'</div>'
+}
+function automatePanel(){
+ const button=(k,title,desc)=>'<div class="row"><div>'+title+'<small>'+desc+'</small></div><button class="cost '+(s[k]?'on':'')+'" data-toggle="'+k+'" aria-pressed="'+s[k]+'">'+(s[k]?'켜짐':'꺼짐')+'</button></div>';
+ return '<h3>자동 강화</h3>'+options('smartBuy',['끔','균형','화력','수익'])+'<p>'+['크레딧은 직접 강화할 때만 사용합니다.','네 가지 강화 중 가장 저렴한 항목을 구매합니다.','드릴 출력과 회전 속도에 더 많은 크레딧을 씁니다.','광물 가치에 더 많은 크레딧을 씁니다.'][s.smartBuy]+' 결정과 코어는 자동으로 쓰지 않습니다.</p><h3>먼저 캘 광석</h3>'+options('priority',priorityNames)+'<p>선택한 종류가 없으면 가까운 광석을 캡니다. 화면을 누르면 직접 지정한 광석이 우선입니다.</p>'+button('autoBoost','오버드라이브','완전히 충전되면 자동으로 가동합니다.')+button('autoGun','추천 무기 자동 교체','남은 광석과 방어막에 맞춰 교체합니다.')+'<h3>게임 속도</h3>'+options('pace',['','1배','2배'])+'<button class="cost on" data-go>채굴 계속하기</button>'
+}
+function collect(){
+ let total=0;
+ for(let i=0;i<4;i++)while(s.stats[i]>=goal(i)){total+=reward(i);s.taken[i]++}
+ s.gems+=total;return total
+}
+
 function show(t){
  tab=t;if(!menu.open)menu.showModal();
- set('h2',({gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
- let h='';
+ set('h2',({arms:'무기고',lab:'연구소',pilot:'채굴 자동화',gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
+ let h=tab==='arms'?arsenalPanel():tab==='lab'?labPanel():tab==='pilot'?automatePanel():'';
  if(tab==='gear'){
   h='<p>결정 <b>◆ '+fmt(s.gems)+'</b> 보유 · 최대 2개를 장착합니다.<br>같은 장비가 나오면 자동으로 합성되어 강화됩니다.</p>';
   h+=gear.map(([name,ic,desc,a,d],i)=>{
@@ -49,23 +83,35 @@ function show(t){
  if(tab==='log'){
   h='<p>달성한 임무의 보상을 받으면 다음 목표가 열립니다.</p>'+missions.map(([m],i)=>'<div class="row">'+svg(['power','gear','bolt','map'][i])+'<div>'+m+'<small>'+fmt(s.stats[i])+' / '+fmt(goal(i))+'</small></div><button class="cost '+(s.stats[i]>=goal(i)?'on':'poor')+'" data-take="'+i+'">'+(s.stats[i]>=goal(i)?'받기 ':'')+svg('gem')+' '+reward(i)+'</button></div>').join('')
  }
+ if(tab==='log'&&missions.some((_,i)=>s.stats[i]>=goal(i)))h+='<button class="cost on" data-all>완료한 임무 모두 받기</button>';
  if(tab==='map'){
   h='<p>5개 구역마다 새로운 항성계에 진입합니다. 구역을 돌파할 때마다 드릴 기본 피해가 4.5% 증가합니다.</p>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>드릴 피해 '+fmt(damage())+' · 초당 '+rate().toFixed(1)+'회<small>지원 드론 피해 '+fmt(dronePower())+' · 기본 수익 '+fmt(value())+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%를 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p><button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v1.1 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>드릴 피해 '+fmt(damage())+' · 초당 '+rate().toFixed(1)+'회<small>지원 드론 피해 '+fmt(dronePower())+' · 기본 수익 '+fmt(value())+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%를 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p><button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
  if(tab==='help')h='<p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
  detail.innerHTML=h;
 }
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;
  let d=b.dataset;
+ if(d.gun!=null&&s.z>=weapons[+d.gun].z){
+  s.gun=+d.gun;s.autoGun=false;previous=null;menu.close();notify(weapons[s.gun].name+' 장착')
+ }
+ if(d.study!=null){
+  let i=+d.study;if(s.cores<studyCost(i)){set('#result','연구용 코어가 부족합니다. 5구역마다 중심핵을 파괴하세요.');return}
+  s.cores-=studyCost(i);s.lab[i]++;show('lab');set('#result',studies[i][0]+' 연구 완료 · Lv.'+s.lab[i])
+ }
+ if(d.toggle){s[d.toggle]=!s[d.toggle];show(tab)}
+ if(d.key){s[d.key]=+d.val;show(tab)}
+ if(d.all!=null){let total=collect();show('log');detail.insertAdjacentHTML('beforeend','<p>결정 '+total+'개를 받았습니다.</p>')}
+ if(b.id==='pace'){s.pace=s.pace===1?2:1;notify('게임 속도 '+s.pace+'배')}
  if(d.up!=null){upgrade(+d.up);return}
  if(b.id==='boost'){boost();return}
  if(b.id==='auto'){if(focus){target=focus=null;notify('자동 채굴로 전환')}else notify('광석을 누르면 해당 광석에 피해 +40%');return}
  if(b.id==='audio'){s.sound=!s.sound;soundIcon();wake()}
  if(b.id==='pause')show('pause');
- if(d.tab)show(d.tab);
+ if(d.tab){show(d.tab);menu.scrollTop=0}
  if(b.id==='close'||d.go!=null)menu.close();
  if(d.take!=null){let i=+d.take;if(s.stats[i]>=goal(i)){s.gems+=reward(i);s.taken[i]++;show(tab)}}
  if(d.slot!=null){
@@ -94,7 +140,7 @@ window.addEventListener('pagehide',hide);window.addEventListener('pageshow',e=>{
 addEventListener('resize',resize);
 let lastHud=0;
 function frame(t){
- let delta=clamp((t-last)/1000,0,.15);last=t;
+ let delta=clamp((t-last)/1000,0,.15)*s.pace;last=t;
  if(!document.hidden&&!menu.open){while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d}draw();if(t-lastHud>90){hud();lastHud=t}}
  requestAnimationFrame(frame)
 }
