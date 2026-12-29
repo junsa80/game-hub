@@ -2,9 +2,9 @@
   {
     "id": "helio-miner",
     "title": "헬리오 마이너 · Helio Miner",
-    "shortTitle": "헬리오 마이너 v2.0.1",
-    "pitch": "세 세력의 광석을 해독하고 휘장으로 함대와 유물을 키워 보세요.",
-    "desc": "세 세력의 특수 광석, 함대와 영구 연구를 조합해 우주를 채굴하세요. 오프라인 탐사를 이어 가고, 보스 방어 기믹을 공략하는 방치형 성장 게임.",
+    "shortTitle": "헬리오 마이너 v3.0",
+    "pitch": "세 세력의 특별 항성계를 탐험하고 나만의 함대와 항법을 완성하세요.",
+    "desc": "세 세력의 특수 광석, 함대와 영구 연구를 조합해 우주를 채굴하세요. 특별 항성계 6곳, 장기 의뢰 15개와 반복 원정, 별가루 연구, 신규 보스 기믹을 공략하는 방치형 성장 게임.",
     "genre": [
       "방치형",
       "우주 채굴",
@@ -16,11 +16,11 @@
     "icon": "✦",
     "color": "#133272",
     "public": true,
-    "url": "https://junsa80.github.io/game-hub/play/helio-miner/?v=2.0.1",
+    "url": "https://junsa80.github.io/game-hub/play/helio-miner/?v=3.0.0",
     "playAccess": "anonymous",
     "cloudSave": "none",
-    "version": "2.0.1",
-    "tagline": "최대 8회 연속 탐사와 심층·극한 보스전에 도전하세요.",
+    "version": "3.0.0",
+    "tagline": "특별 원정 6곳과 세력 의뢰 15개, 심층 보스의 공격을 직접 차단하는 새로운 우주 채굴 여정.",
     "steps": [
       "자동화에서 균형과 추천 무기 자동 교체를 선택해 보세요. 교체 이유는 무기고 기록에서 다시 볼 수 있어요.",
       "탐사에서 목적지를 고르고 첫 1분 탐사를 시작하세요. 회수하면 첫 유물이 자동 장착돼요. 다음부터는 10분, 1시간, 8시간 중에 고를 수 있어요.",
@@ -35,7 +35,7 @@
   {
     "id": "arcana-defense",
     "title": "아르카나 디펜스",
-    "desc": "세 가지 전장의 목표를 공략하고 12명의 영웅 전용 지휘 기술과 서약을 활용해 군단과 변신 보스를 물리치는 디펜스 RPG.",
+    "desc": "6개의 균열과 2단계 보스, 영웅 전용 각인 12종, 신규 연계기 6종으로 원정을 공략하는 디펜스 RPG.",
     "genre": [
       "디펜스",
       "자동 전투",
@@ -43,11 +43,11 @@
     ],
     "icon": "✦",
     "color": "#392366",
-    "url": "https://arcana-moon-7821.sajuyoon.chatgpt.site/?v=1.4.0",
+    "url": "https://arcana-moon-7821.sajuyoon.chatgpt.site/?v=1.5.0",
     "public": true,
     "playAccess": "anonymous",
     "cloudSave": "none",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "tagline": "마지막 종소리 대신 강물에서 별이 솟구쳤다.",
     "steps": [
       "첫 출전에서 세 영웅 중 한 명을 고르세요. 전투 중에 동료가 합류합니다.",
@@ -63,13 +63,13 @@
       "RPG"
     ],
     "shortTitle": "아르카나 디펜스",
-    "pitch": "전장 목표와 적 기술에 대응하거나, 좋아하는 영웅을 키워 먼저 쓰러뜨리세요.",
+    "pitch": "황혼의 균열을 공략하고 나만의 4인 팀과 각인, 연계기를 조합하세요.",
     "save": "브라우저 저장 사용"
   },
   {
     "id": "fantasy-eleven",
     "title": "판타지 일레븐",
-    "desc": "블루 노바를 이끌고 9장 스토리에서 총 110명의 선수와 만나세요. 44종 합동기, 전직과 숙련도를 활용해 스타 리그를 공략하는 v15 · 별의 원정.",
+    "desc": "블루 노바를 이끌고 9장 스토리에서 총 110명의 선수와 만나세요. 52종 합동기, 감독 컵 반복 시즌, 선수별 유대 및 포지션별 전담기로 성장하는 v16 · 감독 컵.",
     "genre": [
       "축구",
       "턴제",
@@ -77,11 +77,11 @@
     ],
     "icon": "⚽",
     "color": "#103c76",
-    "url": "https://fantasy-eleven-ju26.sajuyoon.chatgpt.site/?v=15",
+    "url": "https://fantasy-eleven-ju26.sajuyoon.chatgpt.site/?v=16",
     "public": true,
     "playAccess": "anonymous",
     "cloudSave": "none",
-    "version": "15",
+    "version": "16",
     "tagline": "서하의 슛이 노엘의 월식을 뚫을 수 있을까?",
     "steps": [
       "경기 준비에서 상대 주장의 특성과 공략법을 확인하세요.",
@@ -97,7 +97,7 @@
       "RPG"
     ],
     "shortTitle": "판타지 일레븐",
-    "pitch": "동료와 패스를 주고받고 전술과 네임드 합동 기술로 골문을 노려요.",
+    "pitch": "반복 감독 컵에서 팀별 전술과 선수 합동 기술로 우승에 도전하세요.",
     "save": "브라우저 저장 사용"
   },
   {
