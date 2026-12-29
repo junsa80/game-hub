@@ -1,12 +1,12 @@
-const canvas=document.getElementById('field'),g=canvas.getContext('2d'),sprite=new Image();sprite.src='ship.svg';
+const canvas=document.getElementById('field'),sprite=new Image();let g=canvas.getContext('2d');sprite.src='ship.svg';
 let w,h,cx,cy,unit,room,dpr,wide;
 const cos=Math.cos,sin=Math.sin;
 function resize(){
- dpr=Math.min(2,devicePixelRatio||1);w=canvas.clientWidth;h=canvas.clientHeight;
+ dpr=Math.min(s.eco?1.15:1.8,devicePixelRatio||1);w=canvas.clientWidth;h=canvas.clientHeight;
  canvas.width=w*dpr;canvas.height=h*dpr;
  let top=document.querySelector(w<=760&&(h>w||h>570)?'nav':'#stage').getBoundingClientRect().bottom;
  let bottom=document.querySelector(h<=570&&w>h?'footer':'#info').getBoundingClientRect().top;
- room=Math.min(bottom-top-6,w*(w<=760?.91:.78));cx=w/2;cy=(top+bottom)/2;
+ room=Math.max(50,Math.min(bottom-top-6,w*(w<=760?.96:.74)));cx=w/2;cy=(top+bottom)/2;
 }
 function poly(pts,c,line='',n=.04){
  g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);g.closePath();g.fillStyle=c;g.fill();if(line){g.strokeStyle=line;g.lineWidth=n;g.stroke()}
@@ -24,7 +24,7 @@ function shard(x,y,r,a,c){
  poly([[0,-1],[-.1,-.16],[.5,-.4]],c[2]);poly([[-.52,-.4],[-.1,-.16],[0,1]],c[3]+'8e');g.restore()
 }
 const shape=hex(.99),rim=hex(.83);
-function stone(b){
+function stone(b,base=false){
  g.save();g.translate(b.x,b.y);
  const k=b.k,v=b.v,c=colors[k],hue=[215,195,254,182,14][biome()]+v*8,lum=34+v*15-b.y*.9;
  const rock=l=>'hsl('+hue+',38%,'+(lum+l)+'%)';
@@ -54,27 +54,27 @@ function stone(b){
   else if(k==='frost')poly(hex(.52),c[1]);
   else poly([[0,-.55],[.46,-.37],[.39,.24],[0,.58],[-.39,.24],[-.46,-.37]],c[2],c[3],.06),poly([[0,-.36],[.3,-.24],[.24,.17],[0,.36]],c[1]);
  }
- if(b.h<b.m){
+ if(!base&&b.h<b.m){
   poly([[-.58,-.64],[-.16,-.29],[-.29,-.03],[.22,.19],[-.11,-.08],[.02,-.3]],'#0a1439c9');
   if(b.h<.52*b.m)poly([[.67,.41],[.26,.24],[.08,.49],[-.05,.36],[.09,.64],[.29,.34]],'#050f2ebd')
  }
- if(b.flash>clock){g.globalAlpha=.5;poly(shape,'#fff');g.globalAlpha=1}
+ if(!base&&!s.calm&&b.flash>clock){g.globalAlpha=.5;poly(shape,'#fff');g.globalAlpha=1}
  g.restore()
 }
 function draw(){
  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  unit=room/(2*(s.radius+2.25));
- g.save();g.translate(cx+shake*(Math.random()-.5)*24,cy+shake*(Math.random()-.5)*24);g.scale(unit,unit);
+ g.save();g.translate(cx+(s.calm?0:shake*(Math.random()-.5)*24),cy+(s.calm?0:shake*(Math.random()-.5)*24));g.scale(unit,unit);
  const R=s.radius;
  for(let i=0;i<65;i++){let x=sin(i*334)*w/2/unit,y=cos(i*114.25)*h/2/unit;
  g.globalAlpha=.4+.36*sin(i+clock*2);circle(x,y,.025+i%4*.009,'#dffbff')}g.globalAlpha=1;
- light(0,0,R*1.6,'#3261ed',.32);
- g.save();g.rotate(clock*.034);g.setLineDash([.15,.42]);ring(0,0,R+1.05,'#89cdff64',.045);g.setLineDash([]);ring(0,0,R+1.33,'#70b3ff40',.028);
+ light(0,0,R*1.6,faction().color,.15);
+ g.save();g.rotate(s.calm?0:clock*.034);g.setLineDash([.15,.42]);ring(0,0,R+1.05,faction().color+'99',.045);g.setLineDash([]);ring(0,0,R+1.33,'#70b3ff40',.028);
  for(let i=0;i<4;i++){g.rotate(Math.PI/2);poly([[0,-R-1],[.14,-R-1.42],[-.14,-R-1.42]],'#93daffab')}
  g.restore();
- orbitShield();for(let b of s.blocks)if(b.k==='node'||b.active)bossStone(b);else stone(b);
+ orbitShield();if(guardian()){for(let b of s.blocks)bossStone(b)}else drawCrust();
  g.globalCompositeOperation='lighter';
- for(let b of s.blocks)if(colors[b.k]&&b.k!=='armor'&&b.k!=='frost'){
+ if(!s.eco&&!s.calm)for(let b of s.blocks)if(colors[b.k]&&b.k!=='armor'&&b.k!=='frost'){
   let t=.5+.5*sin(clock*2.9+b.v*28);light(b.x,b.y,1.48,colors[b.k][2],.1+.19*t);
   if(t>.85){let x=b.x+.34,y=b.y-.36,r=(t-.85)*2;poly([[x-r,y],[x-.04,y-.04],[x,y-r],[x+.04,y-.04],[x+r,y],[x+.04,y+.04],[x,y+r],[x-.04,y+.04]],'#fff')}
  }
@@ -90,7 +90,7 @@ function draw(){
   }light(x,y,.84,p.c,1)
  }
  g.globalAlpha=1;
- for(let p of waves){ring(p.x,p.y,(p.size||3.8)*(1-p.t/.43),p.c||'#ffac51',p.t*.66);light(p.x,p.y,p.size||4,p.c||'#ff5a09',p.t*2)}
+ if(!s.calm)for(let p of waves){ring(p.x,p.y,(p.size||3.8)*(1-p.t/.43),p.c||'#ffac51',p.t*.66);light(p.x,p.y,p.size||4,p.c||'#ff5a09',p.t*2)}
  for(let p of sparks){g.globalAlpha=Math.min(1,p.t*5);g.fillStyle=p.c;g.fillRect(p.x,p.y,p.r,p.r*1.2)}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  if(target&&target.h>0){
@@ -99,7 +99,7 @@ function draw(){
   let y=b.y+(b.active?2.52:b.k==='node'?1.45:.94),bw=b.active?4:2;
   g.fillStyle='#06102b';g.fillRect(b.x-bw/2,y,bw,.25);g.fillStyle='#83ffe4';g.fillRect(b.x-bw/2+.04,y+.04,(bw-.08)*b.h/b.m,.16)
  }
- drawBeacon();
+ markSeal();drawBeacon();
  companion();
  if(s.lv[3]){
   let {x,y}=drone();g.save();g.translate(x,y);g.rotate(clock*.82);light(0,0,1.3,'#87ffe7',.5);
@@ -108,8 +108,8 @@ function draw(){
  g.save();g.translate(ship.x,ship.y);g.rotate(ship.a);let size=clamp(74/unit,3.65,4.6);g.scale(size/4,size/4);
  for(let i of [-.65,0,.65]){let l=(s.boost?2.45:1.13)*(.86+.2*cos(clock*47+i));light(-2,i,1.1,'#12dfff',.72);poly([[-1.78,i-.19],[-2-l,i],[-1.78,i+.19]],'#21d3ff');poly([[-1.78,i-.13],[-2-l*.62,i],[-1.78,i+.13]],'#f5ffff')}
  if(s.relic>=0){
-  const tone=destinations[s.relic].color;
   for(let i of [-1,1]){
+   const tone=destinations[i===1&&s.aux>=0?s.aux:s.relic].color;
    const y=i*(1.3+.06*cos(clock*2.7));
    light(-.4,y,.69,tone,.83);poly(hex(.19,-.4,y),tone,'white',.032)
   }
@@ -147,7 +147,7 @@ function bossStone(b){
  g.rotate(-clock*2);poly(hex(.65),'#101f46',c,.065);
  poly(hex(.47),c,'white',.032);poly(hex(.30),'#fff7dd');light(0,0,1.1,c,.65);
  if(b.tagged){circle(0,0,.4,'#0e5e5f');poly([[-.3,0],[-.12,.22],[.31,-.17],[.24,-.24],[-.1,.04],[-.23,-.09]],'#aaffde')}
- if(b.flash>clock)ring(0,0,.68,'#fff',.14);
+ if(!s.calm&&b.flash>clock)ring(0,0,.68,'#fff',.14);
  if(b.plates>0){
   for(let i=0;i<b.plates;i++){
    const a=TAU*i/4;
@@ -168,12 +168,20 @@ function orbitShield(){
  }
 }
 function companion(){
- const id=s.escort,lv=s.ranks[id],color=fleet[id].color;
+ const id=squad(),lv=s.ranks[id],color=fleet[id].color;
  let a=-clock*.30-.6,r=s.radius+1.15;
  let x=cos(a)*r,y=sin(a)*r;
- if(s.escort===1&&target&&guardian()&&target.h>0&&cooldown>.02&&Math.cos(clock*7)>.45){
+ if(id===1&&target&&guardian()&&target.h>0&&cooldown>.02&&Math.cos(clock*7)>.45){
   g.beginPath();g.moveTo(x,y);g.lineTo(target.x,target.y);
   g.lineWidth=.065;g.strokeStyle='#ff9069aa';g.stroke()
+ }
+ if(deputy()>=0){
+  const tone=fleet[deputy()].color;
+  g.save();g.translate(cos(a-.31)*r,sin(a-.31)*r);g.rotate(a-Math.PI/2);
+  light(-.64,0,1.3,tone,.6);
+  poly([[-.23,0],[-.67,-.51],[.73,0],[-.67,.51]],'#ccdeff','#192852',.08);
+  poly([[-.44,-.15],[.25,0],[-.44,.15],[-1.32,0]],tone);
+  circle(0,0,.14,'white');g.restore()
  }
  g.save();g.translate(x,y);g.rotate(a-Math.PI/2);
  g.scale(1+Math.min(lv,10)*.016,1+Math.min(lv,10)*.016);
@@ -208,4 +216,50 @@ function drawBeacon(){
   g.lineWidth=.09;g.strokeStyle='#e2fff7';g.stroke()
  }
  circle(0,0,.135,'#fff');poly([[-.06,.1],[.06,.1],[.21,.56],[-.21,.56]],'#9cffd0');g.restore()
+}
+
+// Overlay damaged tiles on the cached board. Rebuild the static layer on
+// removal, resize or warp so antialiased adjoining edges never accumulate.
+const crust=document.createElement('canvas'),paint=crust.getContext('2d');
+let layout='',lastBoard=null;
+function drawCrust(){
+ const scale=unit*dpr,side=Math.ceil((s.radius+1)*scale)*2;
+ const key=[side,scale,s.z,s.blocks.length].join('/');
+ const fresh=key!==layout||lastBoard!==s.blocks;
+ if(fresh){
+  crust.width=crust.height=side;
+  paint.setTransform(scale,0,0,scale,side/2,side/2);
+  layout=key;lastBoard=s.blocks
+ }
+
+ if(fresh){
+  const screen=g;g=paint;
+  for(let b of s.blocks)stone(b,true);
+  g=screen
+ }
+ g.drawImage(crust,-side/2/scale,-side/2/scale,side/scale,side/scale);
+ for(let b of s.blocks)if(b.h<b.m||b.flash>clock)stone(b)
+}
+function markSeal(){
+ const core=guardian();
+ if(core&&exposed()&&!core.broken){
+  const open=windowOpen(core),angle=((core.phase||0)%9)/9*TAU;
+  g.save();g.lineWidth=.21;ring(0,0,2.88,'#172841',.22);
+  g.beginPath();g.arc(0,0,2.88,-Math.PI/2,-Math.PI/2+angle);
+  g.strokeStyle=open?'#65ffe3':'#ffb145';g.lineWidth=.2;g.stroke();
+  if(open)for(let i=0;i<4;i++){g.rotate(Math.PI/2);poly([[0,-2.77],[-.35,-3.36],[.35,-3.36]],'#9effec')}
+  g.restore()
+ }
+ const b=s.blocks.find(b=>b.seal);
+ if(!b)return;
+ const tone=faction().color;
+ g.save();g.translate(b.x,b.y);
+ const k=s.calm?0:(1+sin(clock*3))*.16;
+ if(!b.claimed){light(0,0,2.25,tone,.6);ring(0,0,1.22+k,tone,.065)}
+ poly(hex(.95),'#081836',tone,.115);
+ if(b.claimed)poly([[-.6,0],[-.19,.43],[.55,-.3],[.4,-.45],[-.2,.12],[-.44,-.16]],tone);
+ else if(house()===0)poly([[0,-.7],[.55,.47],[0,.18],[-.55,.47]],tone,'white',.05);
+ else if(house()===1){poly(hex(.57),tone);poly(hex(.26),'#422215')}
+ else poly([[-.1,-.66],[.47,-.66],[.12,-.1],[.48,-.1],[-.44,.69],[-.18,.08],[-.49,.08]],tone);
+ g.restore()
 }
