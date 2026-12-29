@@ -60,11 +60,12 @@ function supportPanel(relic){
 function preferences(){
  return '<h3>효과음 크기</h3>'+options('volume',['무음','작게','보통','크게'])+'<h3>화면 설정</h3><div class="switch">'+['calm','eco'].map((k,i)=>'<button data-toggle="'+k+'" class="'+(s[k]?'selected':'')+'" aria-pressed="'+s[k]+'">'+['동작 줄이기','저전력 모드'][i]+' '+(s[k]?'켬':'끔')+'</button>').join('')+'</div><p>동작 줄이기는 흔들림·섬광·파편을 끕니다. 저전력 모드는 그래픽을 초당 30프레임으로 제한합니다.</p><p>F 특수 행동 · 1~4 강화 · Space 오버드라이브 · P 일시정지</p>'
 }
+const baseStat=i=>[damage(),rate()/(mode()===3?2.4:1),value(),dronePower()][i];
+const statText=(i,n=baseStat(i))=>i===1?n.toFixed(2):n>=1000?fmt(n):+n.toFixed(n<100?1:0);
 function statPair(i){
- const a=[damage(),rate()/(mode()===3?2.4:1),value(),dronePower()][i];
+ const a=baseStat(i);
  const b=[a*1.175,a+.426/(mode()===3?2.4:1),a*1.095,damage()*doctrine(0)*(s.lv[3]+1)*.92*(1+eff(5))][i];
- const show=n=>n>=1000?fmt(n):+n.toFixed(n<100?1:0);
- return (i===1?a.toFixed(2):show(a))+' → '+(i===1?b.toFixed(2):show(b))+(i===1?'/초':'')
+ return statText(i,a)+' → '+statText(i,b)+(i===1?'/초':'')
 }
 function campaignHud(){
  const f=faction();$('#sec').dataset.number='S'+s.z;
@@ -243,7 +244,7 @@ function show(t){
   h='<div class="fit"><b>'+(s.z-biome()+4)+'구역 · '+boss[0]+'</b><small>'+boss[1]+' '+t[0]+' · '+t[1]+'. 핵 노출 직후부터 9초마다 4초간 '+t[2]+'. 처음 3초 동안 핵은 내구도 20%를 지킵니다. 역류 중 핵을 눌러 남은 내구도를 38% 줄이고 휘장 2개를 더 받으세요.</small></div><p>구역을 돌파할 때마다 드릴 기본 피해가 4.5% 증가합니다.</p>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>헬리오 마이너 v2.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>드릴 피해 '+fmt(damage())+' · 초당 '+rate().toFixed(1)+'회<small>지원 드론 피해 '+fmt(dronePower())+' · 기본 수익 '+fmt(value())+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v2.0.1 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
  if(tab==='help')h='<p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
  if(['voyage','relics','map'].includes(tab)){
   h='<div class="switch">'+['voyage','relics','map'].map((k,i)=>'<button data-tab="'+k+'" class="'+(k===tab?'selected':'')+'">'+['파견','유물','항성 지도'][i]+'</button>').join('')+'</div>'+h
