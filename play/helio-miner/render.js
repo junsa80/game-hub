@@ -4,7 +4,9 @@ const cos=Math.cos,sin=Math.sin;
 function resize(){
  dpr=Math.min(s.eco?1:1.8,devicePixelRatio||1);w=canvas.clientWidth;h=canvas.clientHeight;
  canvas.width=w*dpr;canvas.height=h*dpr;
- let top=document.querySelector(w<=760&&(h>w||h>570)?'nav':'#stage').getBoundingClientRect().bottom;
+ let top=document.querySelector(w<=760&&(h>w||h>570)&&s.z!==1?'nav':'#stage').getBoundingClientRect().bottom;
+ const lesson=document.querySelector('#academy');
+ if(lesson&&!lesson.hidden&&w<=760&&h>w)top=Math.max(top,lesson.getBoundingClientRect().bottom);
  let bottom=document.querySelector(h<=570&&w>h?'footer':'#info').getBoundingClientRect().top;
  room=Math.max(50,Math.min(bottom-top-6,w*(w<=760?.96:.74)));cx=w/2;cy=(top+bottom)/2;
 }
@@ -99,8 +101,8 @@ function draw(){
   let y=b.y+(b.active?2.52:b.k==='node'?1.45:.94),bw=b.active?4:2;
   g.fillStyle='#06102b';g.fillRect(b.x-bw/2,y,bw,.25);g.fillStyle='#83ffe4';g.fillRect(b.x-bw/2+.04,y+.04,(bw-.08)*b.h/b.m,.16)
  }
- drawHazard();markSeal();drawBeacon();
- companion();
+ drawHazard();markSeal();drawBeacon();drawSuggestedTarget();
+ if(available('fleet'))companion();
  if(s.lv[3]){
   let {x,y}=drone();g.save();g.translate(x,y);g.rotate(clock*.82);light(0,0,1.3,'#87ffe7',.5);
   poly(hex(.62),'#d0e6ff','#152542',.1);circle(0,0,.4,'#1c3559');circle(0,0,.25,'#4affdb');for(let i of [-1,1]){g.fillStyle='#ffb020';g.fillRect(-.32,i*.63-.12,.64,.26)}g.restore()
@@ -115,9 +117,11 @@ function draw(){
   }
  }
  if(sprite.complete&&sprite.naturalWidth)g.drawImage(sprite,-2,-1.333,4,2.666);
+ if(available('atlas')){
  const starTone=houses[A.path].color;
  poly([[-1.03,-.15],[-.5,-.16],[.1,0],[-.5,.16],[-1.03,.15]],starTone,'#081536',.053);
  for(let i=0;i<resonance();i++)poly(hex(.093,-.96+.28*i,0),'white');
+ }
  const gun=mode(),tint=weapons[gun].tint;
  if(gun>0){
   for(let side of [-1,1]){
@@ -320,5 +324,16 @@ function markSeal(){
  else if(house()===0)poly([[0,-.7],[.55,.47],[0,.18],[-.55,.47]],tone,'white',.05);
  else if(house()===1){poly(hex(.57),tone);poly(hex(.26),'#422215')}
  else poly([[-.1,-.66],[.47,-.66],[.12,-.1],[.48,-.1],[-.44,.69],[-.18,.08],[-.49,.08]],tone);
+ g.restore()
+}
+
+function drawSuggestedTarget(){
+ if(!academy||autoAim()||target||s.warp)return;
+ const b=nextTarget();if(!b)return;
+ const r=b.active?2.8:b.k==='node'?1.4:1.16;
+ const glow=s.calm?.1:(1+sin(clock*4))*.12;
+ ring(b.x,b.y,r+glow,'#ffe3a5',.1);
+ g.save();g.translate(b.x,b.y-r-.5);
+ poly([[-.32,-.25],[.32,-.25],[0,.19]],'#ffe39b','#fff4d1',.05);
  g.restore()
 }

@@ -18,7 +18,12 @@ const areas=[
  ['태양의 심장','금빛 위성에 피해 3배. 서로 다른 금빛 위성 2개를 직접 누르면 코어를 하나 더 얻습니다.']
 ];
 let s={danger:0,nextDanger:0,volume:2,calm:typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches,eco:false,command:[0,0,0],badges:0,wing:-1,aux:-1,autoEscort:false,autoLoot:false,reserve:0,salvaged:0,rep:[0,0,0],flight:null,trips:0,scans:[0,0,0],relic:-1,lensHits:0,goldCount:0,pulseLeft:4,journal:[],fitted:0,escort:0,ranks:[0,0,0],parts:3,work:0,marks:0,gun:0,autoGun:false,autoBoost:false,smartBuy:0,priority:0,pace:1,lab:[0,0,0],cores:0,orbitTime:0,z:1,money:60,gems:3,lv:[1,1,1,0],gear:[1,0,0,0,0,0],slots:[0],taken:[0,0,0,0],stats:[0,0,0,0],charge:100,boost:0,sound:true,paused:false,blocks:[],total:0,time:Date.now(),seed:1729,warp:0};
-try{let old=JSON.parse(localStorage.getItem(KEY));if(old&&old.z>=1&&Array.isArray(old.blocks)){Object.assign(s,old);if(old.cores==null)s.cores=Math.floor(s.stats[3]/5)*2}}catch{}
+let returning=false;
+try{let old=JSON.parse(localStorage.getItem(KEY));if(old&&old.z>=1&&Array.isArray(old.blocks)){returning=true;Object.assign(s,old);if(old.cores==null)s.cores=Math.floor(s.stats[3]/5)*2}}catch{}
+if(!returning){
+ s.academy={auto:false,taps:0,target:-1,practice:[]};
+ s.money=14;s.gems=0;s.parts=0;
+}
 if(!s.triad){
  const cleared=Math.max(0,s.z-1+(s.warp>0?1:0));
  s.badges=cleared+2*Math.floor(cleared/5);
@@ -26,6 +31,70 @@ if(!s.triad){
  s.triad=1;s.scans[3]=0
 }
 
+
+
+// A save created before the academy keeps the original game rules.
+const academy=s.academy;
+const unlocks={arms:2,fleet:3,boost:4,voyage:6,relics:6,map:6,pilot:7,pace:7,gear:8,log:8,lab:9,command:9,atlas:12,saga:12,paths:12};
+const available=key=>!academy||s.z>=(unlocks[key]||1);
+const upgradeOpen=i=>!academy||s.z>=[1,2,3,4][i];
+const autoAim=()=>!academy||(available('pilot')&&academy.auto);
+const startingField=[
+ ['첫 채굴','교신이 연결됐어요. 세라입니다. 빛나는 광석 하나를 눌러 드릴을 고정해 보세요.','한 번 누르면 그 광석을 끝까지 캡니다. 다음 광석은 직접 골라요.'],
+ ['무기 교정','정비사 이온입니다. 얼음을 녹이는 융해 랜스를 보내 드릴게요.','무기고에서 융해 랜스를 장착해 얼음층을 한 번에 관통하세요.'],
+ ['함대 집결','정제선 미다스가 합류했습니다. 포격선 베가는 장갑 지대를 항해 중입니다.','함대에서 동행선을 바꿔 보세요. 베가는 위성과 핵에 강합니다.'],
+ ['충전 시험','루멘이 증폭기를 연결했습니다. 송신석의 방어막이 탐지됐어요.','송신석을 먼저 겨냥하고 오버드라이브로 화력을 끌어올리세요.'],
+ ['첫 파수꾼','세라입니다. 중앙에 수호기 반응이 감지됐어요. 금빛 표시가 뜨면 직접 노리세요.','위성이 금빛일 때 누르면 방벽을 즉시 깨뜨립니다.'],
+ ['탐사 허가','탐사정이 준비됐습니다. 채굴을 이어가는 동안 다른 성계에서 유물을 찾을 수 있어요.','탐사에서 목적지를 골라 파견하세요. 귀환을 기다리지 않고 다음 구역으로 갈 수 있어요.'],
+ ['자동 채굴','지금까지 다룬 광석은 항법 장치도 인식할 수 있습니다. 언제든 직접 조종할 수 있어요.','자동화에서 표적 선택과 구매 정책을 각각 켜거나 끌 수 있습니다.'],
+ ['장비와 임무','채굴 기록을 제출하면 결정으로 새 장비를 모을 수 있습니다.','임무 보상을 받고 장비를 장착해 보세요.'],
+ ['영구 연구','회수한 중심핵과 휘장을 연구에 쓸 수 있습니다.','무기고의 코어 연구와 세력 연구에서 성장 방향을 고르세요.'],
+ ['심층 진입','수호기가 새로운 패턴을 사용합니다. 방어 신호와 표식을 보세요.','특수 행동이나 F 키로 보스 패턴을 차단할 수 있습니다.'],
+ ['외곽 접근','다른 세력에서 교신을 보내고 있습니다. 조만간 특별 항로가 열립니다.','구역을 돌파해 특별 원정을 개방하세요.'],
+ ['특별 항로','세 세력의 특별 항로가 열렸습니다.','특별 원정에서 첫 항로를 고르고 세력 의뢰를 시작하세요.']
+];
+const visibleLesson=()=>academy&&startingField[s.z-1];
+const nextTarget=()=>s.blocks.find(b=>weak(b)&&!b.tagged)||s.blocks.find(b=>b.k==='shield')||s.blocks.find(b=>!locked(b));
+function chooseRock(b){
+ if(!b||!s.blocks.includes(b))return false;
+ if(interrupt(b)){if(!b.active){strike(b);focus=target=b}return true}
+ if(locked(b)){notify(b.active?'수호 위성을 모두 파괴하세요':'주변 광석을 모두 캐면 핵이 열립니다');return false}
+ if(academy&&target!==b){
+  academy.taps++;academy.target=s.blocks.indexOf(b);
+ }
+ claimSeal(b);decode(b);strike(b);counter(b);
+ focus=target=b;ping(480,.06);
+ return true
+}
+function firstBoard(){
+ const layouts=[
+  ['rock','rock','rock','rock','rock','rock','rock','gold','rock','rock','rock','rock','rock','gold'],
+  ['frost','frost','rock','frost','frost','iceblue','rock','frost','gold','rock','frost','rock','frost','gem'],
+  ['armor','armor','rock','gold','armor','rock','gold','bomb','armor','rock','armor','rock','armor','gem','rock'],
+  ['shield','iceblue','rock','bomb','shield','rock','gold','rock','iceblue','bomb','rock','gem','rock','gold','rock','rock'],
+  ['core','rock','gold','rock','bomb','iceblue','rock','gem','rock','rock','rock','gold','bomb','rock','iceblue'],
+  ['rock','frost','armor','gold','rock','bomb','rock','iceblue','armor','frost','gem','rock','frost','rock','bomb','gold','armor','rock']
+ ];
+ const positions=[[0,0],[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1],[-2,-2],[-1,-2],[0,-2],[1,-2],[-2,2],[-1,2],[0,2],[-2,0],[2,0]];
+ const power=[70,122,138,160,182,213][s.z-1];
+ s.blocks=layouts[s.z-1].map((k,i)=>{
+  const [col,row]=positions[i];
+  const m=power*({bomb:.62,shield:.54,gold:1.1,armor:.63,gem:.88}[k]||1);
+  return {x:(col+row*.5)*Math.sqrt(3),y:row*1.5,k,m,h:m,v:rng(),ice:k==='frost'}
+ })
+}
+function enterLesson(){
+ if(!academy)return;
+ academy.target=-1;
+ if(s.z===2)s.money+=12;
+ if(s.z===3)s.parts=Math.max(s.parts,3);
+ if(s.z===4)s.charge=100;
+ const l=visibleLesson();
+ if(l){
+  s.journal.unshift({kind:'unlock',body:l[0]+' · '+l[2],z:s.z});
+  s.journal.length=Math.min(12,s.journal.length)
+ }
+}
 
 // The star atlas is additive to the v1/v2 save. Expeditions use wall time,
 // independently of regular voyages, game speed, menu state and simulation.
@@ -60,7 +129,7 @@ function links(i=A.path){
 const resonance=(i=A.path)=>links(i).filter(Boolean).length;
 const goldPremium=()=>2+resonance(1)*3+Math.min(10,A.levels[1]);
 function splitBeam(b){
- if(A.path!==0||s.warp||!s.blocks.length)return;
+ if(!available('atlas')||A.path!==0||s.warp||!s.blocks.length)return;
  A.shots=(A.shots||0)+1;
  if(A.shots<6)return;
  A.shots=0;
@@ -165,7 +234,7 @@ function train(i){
  s.badges-=tuition(i);s.command[i]++;return true
 }
 function assignSeal(){
- if(s.sealed===s.z||s.warp||guardian())return;
+ if(!available('command')||s.sealed===s.z||s.warp||guardian())return;
  s.sealed=s.z;
  const pool=s.blocks.filter(b=>b.k==='rock'&&!b.ice);
  if(!pool.length)return;
@@ -201,7 +270,7 @@ function swapSlot(key,other,i){
  if(s[other]===i)s[other]=s[key];
  s[key]=i
 }
-const squad=()=>s.autoEscort&&guardian()?1:s.escort;
+const squad=()=>!available('fleet')?-1:s.autoEscort&&guardian()?1:s.escort;
 const deputy=()=>wing()===squad()&&s.escort!==squad()?s.escort:wing();
 const speedReserve=()=>[0,.25,.5][s.reserve];
 // The exposed core alternates defense and a telegraphed counter window.
@@ -241,10 +310,10 @@ function nextAction(){
  const b=s.blocks.find(b=>b.seal&&!b.claimed);
  if(b)return [b,faction().ore+' 해독'];
  if(beacon&&s.blocks.includes(beacon))return [beacon,'신호 단축'];
- return [null,'']
+ return academy&&!autoAim()&&!target&&nextTarget()?[nextTarget(),'다음 표적 지정']:[null,'']
 }
 function assist(){
- const [b]=nextAction();if(b)pick(b.x,b.y)
+ const [b]=nextAction();if(b)chooseRock(b)
 }
 
 const weapons=[
@@ -388,11 +457,11 @@ function toggleGun(){
  else{s.autoGun=true;syncGun()}
 }
 function enterZone(){
- s.z++;s.danger=s.nextDanger;generate();
+ s.z++;s.danger=s.nextDanger;generate();enterLesson();
  const gun=weapons.find(w=>w.z===s.z);
- if(gun)record('unlock',gun.name+' 해금');
+ if(gun&&!academy)record('unlock',gun.name+' 해금');
  syncGun();
- if(!gun)notify(s.z+'구역 · '+areas[biome()][0],2000);
+ if(!gun&&!academy)notify(s.z+'구역 · '+areas[biome()][0],2000);
  save()
 }
 
@@ -433,10 +502,11 @@ function strike(b){
 }
 let autoTimer=0,streak=0,previous=null;
 function invest(i){
- if(s.money<cost(i))return false;
+ if(!upgradeOpen(i)||s.money<cost(i))return false;
  s.money-=cost(i);s.lv[i]++;s.stats[1]++;return true
 }
 function automate(dt){
+ if(!available('pilot'))return;
  if(s.autoBoost&&s.charge>=100&&!s.boost){s.boost=7;s.charge=0;s.stats[2]++;ping(1080,.23,'triangle')}
  autoTimer-=dt;
  if(autoTimer>0||!s.smartBuy)return;
@@ -451,8 +521,9 @@ function automate(dt){
 function activateCore(){
  const core=s.blocks[0];core.active=true;if(s.z>=10||s.danger)core.pattern=1+bossType();s.orbitTime=0;s.pulseLeft=4;s.marks=0;
  const count=3+bossType();core.count=count;
- core.m=core.h=hp()*48*(1+Math.min(4,Math.floor(s.z/15)*.65));
- for(let n=0;n<count;n++)s.blocks.push({k:'node',n,plates:4,crackAt:0,x:0,y:0,h:hp()*18,m:hp()*18,v:n*.25});
+ const first=academy&&s.z===5;
+ core.m=core.h=first?1420:hp()*48*(1+Math.min(4,Math.floor(s.z/15)*.65));
+ for(let n=0;n<count;n++)s.blocks.push({k:'node',n,plates:first?2:4,crackAt:0,x:0,y:0,h:first?245:hp()*18,m:first?245:hp()*18,v:n*.25});
  s.total+=count;s.charge=100;target=focus=null;updateOrbit(0);
  notify(bosses[bossType()][0]+' · '+(core.pattern?hazards[core.pattern-1].name+' 출현':'금빛 위성을 눌러 방벽 파괴'),2800,true);ping(180,.5,'triangle');save()
 }
@@ -508,10 +579,11 @@ function shoot(b){
  ping([400,720,240,130][id]*(s.boost?1.35:1),id===3?.22:.075,id===2?'sine':'triangle',.023)
 }
 
-const cost=i=>Math.floor([35,45,50,135][i]*[1.23,1.3,1.38,1.32][i]**(s.lv[i]-(i===3?0:1)));
+const cost=i=>Math.floor((academy?[25,39,65,165]:[35,45,50,135])[i]*[1.23,1.3,1.38,1.32][i]**(s.lv[i]-(i===3?0:1)));
 const biome=()=>(s.z-1)%5;
-const eff=i=>s.slots.includes(i)?(gear[i][3]+(s.gear[i]-1)*gear[i][4])/100:0;
-const damage=()=>5*doctrine(2)*bonus(0)*1.175**(s.lv[0]-1)*1.045**(s.z-1);
+const eff=i=>available('gear')&&s.slots.includes(i)?(gear[i][3]+(s.gear[i]-1)*gear[i][4])/100:0;
+const drillStep=lv=>academy&&lv<6?1.235:1.175;
+const damage=()=>5*doctrine(2)*bonus(0)*drillStep(1)**Math.min(5,s.lv[0]-1)*1.175**Math.max(0,s.lv[0]-6)*1.045**(s.z-1);
 const rate=()=>3.55*(1+0.12*(s.lv[1]-1));
 const value=()=>5*pathPower(1)*doctrine(1)*fleetBonus(0)*bonus(1)*1.145**(s.z-1)*1.095**(s.lv[2]-1)*(1+eff(1));
 const hp=()=>25*challenge()*(1+3.1*Math.min(1,9/s.z)**1.35)*1.23**Math.min(40,s.z-1)*1.207**Math.min(59,Math.max(0,s.z-41))*1.198**Math.max(0,s.z-100)*(1+(s.z-1)*.52)**1.37;
@@ -522,8 +594,9 @@ const reward=i=>[2,2,1,3][i]+Math.floor(s.taken[i]/5);
 let ship={x:-5,y:2,a:-.4},focus=null,target=null,cooldown=0,droneCd=0,clock=0,combo=0,sparks=[],texts=[],beams=[],waves=[],shake=0;
 function rng(){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 function generate(){
- let R=4+Math.min(2,Math.floor((s.z-1)/5)),area=biome();s.blocks=[];
- for(let j=-R;j<=R;j++)for(let i=-R*2;i<=R*2;i++){
+ let R=academy&&s.z<=10?3:4+Math.min(2,Math.floor((s.z-1)/5)),area=biome();s.blocks=[];
+ if(academy&&s.z<=6)firstBoard();
+ else for(let j=-R;j<=R;j++)for(let i=-R*2;i<=R*2;i++){
   let x=(i+j*.5)*Math.sqrt(3),y=j*1.5,d=Math.hypot(x,y);
   if(d>R*1.74+.45+rng()*.95)continue;
   let p=rng(),k=p<.105?'gold':p<.18?'iceblue':p<.265?'bomb':p<.30?'gem':'rock';
@@ -531,21 +604,23 @@ function generate(){
   if(k==='rock'&&(area===2||s.z>=8)&&rng()<.46)k='armor';
   if(area===3&&((j===0&&Math.abs(i)===R-1)||(j===-2&&i===1)))k='shield';
   if(!d)k=area===4?'core':'gem';
-  let m=hp()*({armor:1.55,core:35,gold:1.35,gem:1.6,bomb:.75,shield:2}[k]||1);
+  const trainingScale=academy&&s.z>6&&s.z<15?.30+(s.z-7)*.0875:1;
+  let m=hp()*trainingScale*({armor:1.55,core:35,gold:1.35,gem:1.6,bomb:.75,shield:2}[k]||1);
   s.blocks.push({x,y,k,m,h:m,v:rng(),ice:k==='frost'});
  }
  s.total=s.blocks.length;s.radius=Math.max(...s.blocks.map(b=>Math.hypot(b.x,b.y)))+1;
- focus=null;target=null;ship={x:-s.radius-1.6,y:3,a:-.3};s.warp=0;assignSeal();
+ focus=null;target=null;ship={x:-s.radius-(academy?.4:1.6),y:3,a:-.3};s.warp=0;assignSeal();
 }
 if(!s.total)generate();else for(let b of s.blocks)delete b.flash;
 assignSeal();syncGun(true);
+if(academy?.target>=0&&s.blocks[academy.target])focus=target=s.blocks[academy.target];
 let canSave=true;
 function save(){
- try{s.time=Date.now();localStorage.setItem(KEY,JSON.stringify(s));canSave=true}
+ try{if(academy)academy.target=focus?s.blocks.indexOf(focus):-1;s.time=Date.now();localStorage.setItem(KEY,JSON.stringify(s));canSave=true}
  catch{canSave=false}
 }
 function offline(){
- if(s.paused)return;
+ if(s.paused||!available('voyage'))return;
  let seconds=clamp((Date.now()-s.time)/1000,0,8*3600);
  if(seconds<45){work(seconds);s.time=Date.now();return}
  let parts=work(seconds);
@@ -557,10 +632,7 @@ function offline(){
 const locked=b=>b.k==='core'&&(!b.active||s.blocks.length>1);
 function pick(x,y){
  let b=s.blocks.filter(b=>Math.hypot(x-b.x,y-b.y)<(b.k==='node'?1.65:b.active?2.2:1.04)).sort((a,b)=>len(a,{x,y})-len(b,{x,y}))[0];
- if(!b)return;
- if(interrupt(b)){if(!b.active){strike(b);focus=target=b}return}
- if(locked(b)){notify(b.active?'수호 위성을 모두 파괴하세요':'주변 광석을 모두 캐면 핵이 열립니다');return}
- claimSeal(b);decode(b);strike(b);counter(b);focus=target=b;ping(480,.06);
+ if(chooseRock(b)&&academy)save();
 }
 function scatter(b,color,n,force=1){
  if(s.calm)return;
@@ -601,7 +673,7 @@ function blast(b,amount,type,gun=-1){
  b.h-=amount;b.flash=clock+.085;
  if(b.h>0)return;
  s.blocks.splice(s.blocks.indexOf(b),1);if(b===focus)focus=null;
- let bonus=Math.ceil(value()*(k==='gold'?6+(A.path===1?goldPremium():0):k==='core'?25:1));
+ let bonus=Math.ceil(value()*(k==='gold'?(academy&&s.z<=6?3:6)+(available('atlas')&&A.path===1?goldPremium():0):k==='core'?25:1));
  s.money+=bonus;s.stats[0]++;combo++;
  if(b.seal){
   burstSeal(b);
@@ -619,7 +691,7 @@ function blast(b,amount,type,gun=-1){
  if(k==='core'){if(s.danger){A.deep++;A.dust+=s.danger*2}if(b.broken)s.badges+=2;s.cores+=(s.marks>=2?3:2)+s.danger*2;scatter(b,'#ffc347',72,2);shake=.3;waves.push({...b,t:.43})}
  if(k==='bomb'){
   shake=.18;waves.push({...b,t:.43});scatter(b,'#ff9947',28,1.8);ping(145,.28,'sawtooth',.055);
-  for(let n of [...s.blocks])if(len(n,b)<2.05)blast(n,hp()*1.7,'boom')
+  for(let n of [...s.blocks])if(len(n,b)<2.05)blast(n,academy&&s.z<=6?b.m*1.9:hp()*1.7,'boom')
  }
 }
 function tick(dt){
@@ -638,7 +710,8 @@ function tick(dt){
  if(s.autoLoot&&typeof collect==='function'&&s.stats.some((v,i)=>v>=goal(i)))collect();
  if(s.boost>0)s.boost=Math.max(0,s.boost-dt);
  else s.charge=Math.min(100,s.charge+dt*2.7*fleetBonus(2)*bonus(2)*(1+eff(3)));
- if(!target||target.h<=0){
+ if(target?.h<=0)target=null;
+ if(!target&&autoAim()){
   let best=Infinity;
   for(let b of s.blocks){
    if(locked(b))continue;
@@ -656,7 +729,7 @@ function tick(dt){
  cooldown-=dt;droneCd-=dt;combo=0;
  if(cooldown<=0){const carry=cooldown;shoot(target);cooldown+=Math.max(-.024,carry)}
  if(s.lv[3]&&droneCd<=0&&s.blocks.length){
-  droneCd=.88;let b=s.blocks.find(n=>n.k==='shield')||s.blocks.find(n=>n.k==='bomb')||s.blocks.find(n=>!locked(n));
+  droneCd=.88;let b=autoAim()?(s.blocks.find(n=>n.k==='shield')||s.blocks.find(n=>n.k==='bomb')||s.blocks.find(n=>!locked(n))):(target?.h>0?target:null);
   if(b){beams.push({...drone(),b,t:.17,c:'#a4ff6d'});blast(b,dronePower(),'drone')}
  }
  pulse(dt);

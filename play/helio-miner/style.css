@@ -319,3 +319,55 @@ dialog .head{background:#102244fa;padding-block:13px}
 body.eco dialog::backdrop{backdrop-filter:none;background:#01041de0}
 body.eco svg,body.eco img{filter:none}
 body.eco #halo{display:none}
+
+[hidden]{display:none!important}
+#academy{position:absolute;left:var(--gap);top:calc(max(20px,env(safe-area-inset-top)) + 52px);width:min(340px,27vw);padding:12px 14px;border-radius:14px;background:#0b1935ef;border:1px solid #b5d3ff55;box-shadow:0 8px 26px #020a2166}
+#academy>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#lessonName{color:#fff1cd;font-size:16px}
+#lessonNext{font-size:12px;color:#a7d6ff;font-weight:bold}
+#lessonTalk{color:#e5edff;line-height:1.45;margin:5px 0}
+#lessonTask{color:#91ffe2;font-size:13px}
+body.learning nav{top:49%}
+body.manual-field #action{background:linear-gradient(145deg,#fff1b4,#ffc65f);color:#20160a}
+body.manual-field #auto{color:#ffdfa0;border-color:#e4b674;background:#251f2def}
+body[data-lessons="1"] footer{max-width:255px}
+body[data-lessons="2"] footer{max-width:540px}
+body[data-lessons="3"] footer{max-width:725px}
+body[data-lessons="1"] #info,body[data-lessons="2"] #info,body[data-lessons="3"] #info{bottom:calc(var(--edge) + var(--dock) + 25px)}
+@media(min-width:761px) and (max-width:1080px){
+ #academy{top:67px;width:min(245px,26vw);padding:9px 10px}
+ #lessonNext{font-size:11px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ body[data-lessons="1"],body[data-lessons="2"]{--dock:83px}
+ body[data-lessons="1"] footer,body[data-lessons="2"] footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-lessons="1"] footer{grid-template-columns:1fr}
+ body[data-lessons="1"] .res:has(#gems),body[data-lessons="2"] .res:has(#gems){display:none}
+ body.learning #stage{width:calc(100vw - var(--gap)*2)}
+ body.learning nav{top:calc(max(12px,env(safe-area-inset-top)) + 104px);justify-content:flex-start}
+ body.learning nav button{max-width:63px}
+ #academy{top:calc(max(12px,env(safe-area-inset-top)) + 164px);padding:8px 9px;width:calc(100% - var(--gap)*2)}
+ body.no-rail #academy{top:calc(max(12px,env(safe-area-inset-top)) + 99px)}
+ body.learning #feed{top:calc(max(12px,env(safe-area-inset-top)) + 250px)}
+ body.no-rail #feed{top:calc(max(12px,env(safe-area-inset-top)) + 181px)}
+ body.learning #info #hint{max-width:110px}
+ body.learning #info{bottom:calc(var(--edge) + var(--dock) + 13px)}
+ body.manual-field #action{left:auto;right:var(--gap);bottom:calc(var(--edge) + var(--dock) + 12px);max-width:104px}
+ body.manual-field[data-lessons="4"] #action,body.manual-field[data-lessons="5"] #action,body.manual-field[data-lessons="6"] #action,body.manual-field[data-lessons="7"] #action{left:calc(var(--gap) + 135px);right:auto;max-width:101px}
+}
+@media(max-width:760px) and (max-height:710px) and (orientation:portrait){
+ body.learning #academy{top:151px}
+ body.no-rail #academy{top:92px}
+ body.learning #lessonTalk{font-size:12px}
+}
+@media(max-height:570px) and (orientation:landscape){
+ body.learning nav{top:44%}
+ #academy{top:46px;left:calc(var(--gap) + 62px);max-width:190px;width:27vw;padding:5px 7px}
+ #lessonName{font-size:12px}#lessonTalk,#lessonTask{font-size:11px}#lessonNext{display:none}
+}
+
+@media(max-width:760px) and (orientation:portrait){
+ body.learning:has(#flag:not([hidden])) #stage{width:calc(100vw - var(--gap)*2 - 120px)}
+ body.learning #feed{top:calc(max(12px,env(safe-area-inset-top)) + 286px)}
+ body.no-rail #feed{top:calc(max(12px,env(safe-area-inset-top)) + 214px)}
+}

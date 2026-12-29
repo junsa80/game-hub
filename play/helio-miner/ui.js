@@ -64,7 +64,7 @@ const baseStat=i=>[damage(),rate()/(mode()===3?2.4:1),value(),dronePower()][i];
 const statText=(i,n=baseStat(i))=>i===1?n.toFixed(2):n>=1000?fmt(n):+n.toFixed(n<100?1:0);
 function statPair(i){
  const a=baseStat(i);
- const b=[a*1.175,a+.426/(mode()===3?2.4:1),a*1.095,damage()*pathPower(0)*doctrine(0)*(s.lv[3]+1)*.92*(1+eff(5))][i];
+ const b=[a*drillStep(s.lv[0]),a+.426/(mode()===3?2.4:1),a*1.095,damage()*pathPower(0)*doctrine(0)*(s.lv[3]+1)*.92*(1+eff(5))][i];
  return statText(i,a)+' → '+statText(i,b)+(i===1?'/초':'')
 }
 
@@ -288,6 +288,55 @@ function ping(freq,d=.13,type='sine',v=.044){
 document.addEventListener('pointerdown',wake,{passive:true});
 $('footer').innerHTML=upgrades.map((u,i)=>'<button data-up="'+i+'"><span>'+svg(icons[i])+'<b>'+u+'<small></small></b></span><em class="pair"></em><div class="buy">'+svg('coin')+'<span></span></div></button>').join('');
 const buttons=[...document.querySelectorAll('footer button')];
+
+const unlockLabel=['','무기고','동행 함대','오버드라이브','첫 파수꾼','탐사정','자동화','장비와 임무','영구 연구','심층 보스','외곽 교신','특별 원정'];
+const currentObjective=()=>[
+ null,
+ ['드릴 출력 Lv.2',s.lv[0]>=2],
+ ['융해 랜스 장착',s.gun===2],
+ ['베가 출격',s.escort===1],
+ ['오버드라이브 발동',s.stats[2]>0],
+ ['금빛 위성 균열',s.marks>0],
+ ['탐사정 파견',!!s.flight||s.trips>0],
+ ['자동 조준 선택',academy?.auto],
+ ['장비 획득',s.gear.reduce((a,b)=>a+b,0)>1],
+ ['영구 연구 완료',training()+s.lab.reduce((a,b)=>a+b,0)>0],
+ ['보스 패턴 차단',A.intercepts>0],
+ null,
+ ['특별 원정 출발',!!A.job||A.serial>0]
+][s.z];
+function academyHud(){
+ if(!academy)return;
+ const body=document.body,l=visibleLesson(),objective=currentObjective(),next=unlockLabel[s.z]||'';
+ body.classList.toggle('learning',!!l);
+ body.classList.toggle('no-rail',s.z===1);
+ body.classList.toggle('manual-field',!autoAim());
+ body.dataset.lessons=Math.min(s.z,7);
+ const visibleNav=[...document.querySelectorAll('nav [data-tab]')].filter(button=>available(button.dataset.tab));
+ for(const button of document.querySelectorAll('nav [data-tab]'))button.hidden=!visibleNav.includes(button);
+ body.style.setProperty('--nav-count',visibleNav.length||1);
+ $('#flag').hidden=!available('command');
+ $('#courseHud').hidden=!available('atlas');
+ $('#pace').hidden=!available('pace');
+ $('aside').hidden=!available('boost');
+ buttons.forEach((button,i)=>button.hidden=!upgradeOpen(i));
+ $('#academy').hidden=!l;
+ if(l){
+  set('#lessonName',l[0]);
+  set('#lessonTalk',s.z===1&&s.stats[0]>0?l[2]:l[1]);
+  set('#lessonNext',next?'다음 구역 · '+next:'훈련 항로 완료');
+  set('#lessonTask',objective?(academy.practice.includes(s.z)?'✓ ':'연습 · ')+objective[0]:'');
+  if(objective?.[1]&&!academy.practice.includes(s.z)){
+   academy.practice.push(s.z);s.money+=12+s.z*4;
+   notify('연습 완료 · '+objective[0]+' · 크레딧 +'+(12+s.z*4),2400,true);save()
+  }
+ }
+ set('#auto',autoAim()?(focus?'집중 채굴':'자동 조준'):(target?'수동 · 채굴 중':'수동 · 표적 선택'));
+ if(!autoAim()&&!target)set('#hint',guardian()?'빛나는 위성이나 핵을 선택하세요':'광석을 눌러 표적 지정 · F')
+ if(focus&&!autoAim()&&s.z<=3)set('#hint','표적 파괴까지 자동 발사');
+ if(document.body.dataset.lastLesson!==String(s.z)){document.body.dataset.lastLesson=s.z;resize()}
+}
+
 function hud(){
  flightHud();
  set('#money',fmt(s.money));set('#gems',fmt(s.gems));set('#sec',(guardian()?'S · ':'SECTOR ')+String(s.z).padStart(2,'0'));set('#zone',guardian()?bosses[bossType()][0]:areas[biome()][0]);
@@ -314,15 +363,17 @@ function hud(){
  for(let i=0;i<4;i++){let b=buttons[i];b.classList.toggle('poor',s.money<cost(i));set('[data-up="'+i+'"] small',s.lv[i]?'Lv.'+s.lv[i]:'해금');set('[data-up="'+i+'"] .buy span',fmt(cost(i)));set('[data-up="'+i+'"] .pair',statPair(i))}
  $('[data-tab=log]').classList.toggle('ready',missions.some((m,i)=>s.stats[i]>=goal(i)));
  $('[data-tab=gear]').classList.toggle('ready',s.gems>=5);
- campaignHud();starHud();
+ campaignHud();starHud();academyHud();
  const pattern=hazard();if(pattern)set('#hint',hazards[pattern.k].name+' · '+pattern.caption);
 }
 function soundIcon(){$('#audio').innerHTML=svg(s.sound?'sound':'mute');$('#audio').setAttribute('aria-label',s.sound?'효과음 끄기':'효과음 켜기')}
 function upgrade(i){
+ if(!upgradeOpen(i))return;
  if(s.money<cost(i)){notify(fmt(cost(i)-s.money)+' 크레딧 더 필요');return}
  const pair=statPair(i);invest(i);notify(upgrades[i]+' Lv.'+s.lv[i]+' · '+pair);ping(940);hud();save()
 }
 function boost(){
+ if(!available('boost'))return;
  if(s.boost>0)return;
  if(s.charge<100){notify('파란 결정으로 충전을 앞당기세요');return}
  s.charge=0;s.boost=7;s.stats[2]++;ping(1080,.33,'triangle');notify('7초간 공격 속도 ×2.1 · 피해 ×1.7');save();hud()
@@ -344,8 +395,9 @@ function options(key,labels){
  return '<div class="switch">'+labels.map((v,i)=>!v?'':'<button data-key="'+key+'" data-val="'+i+'" class="'+(s[key]===i?'selected':'')+'" aria-pressed="'+(s[key]===i)+'">'+v+'</button>').join('')+'</div>'
 }
 function automatePanel(){
+ const aiming=academy?'<div class="fit"><b>표적 선택</b><small>켜면 다음 광석을 자동으로 고릅니다. 직접 누른 표적에는 피해가 40% 더 들어갑니다.</small><button class="cost link" data-aim>'+ (academy.auto?'자동 조준 끄기':'자동 조준 켜기')+'</button></div>':'';
  const button=(k,title,desc)=>'<div class="row"><div>'+title+'<small>'+desc+'</small></div><button class="cost '+(s[k]?'on':'')+'" data-toggle="'+k+'" aria-pressed="'+s[k]+'">'+(s[k]?'켜짐':'꺼짐')+'</button></div>';
- return '<h3>자동 강화</h3>'+options('smartBuy',['끔','균형','화력','수익'])+'<p>'+['크레딧은 직접 강화할 때만 사용합니다.','네 가지 강화 중 가장 저렴한 항목을 구매합니다.','드릴 출력과 회전 속도에 더 많은 크레딧을 씁니다.','광물 가치에 더 많은 크레딧을 씁니다.'][s.smartBuy]+' 결정과 코어는 자동으로 쓰지 않습니다.</p><h3>구매 시 남길 현재 잔액</h3>'+options('reserve',['제한 없음','25%','50%'])+'<h3>먼저 캘 광석</h3>'+options('priority',priorityNames)+'<p>선택한 종류가 없으면 가까운 광석을 캡니다. 화면을 누르면 직접 지정한 광석이 우선입니다.</p>'+button('autoBoost','오버드라이브','완전히 충전되면 자동으로 가동합니다.')+button('autoGun','추천 무기 자동 교체','남은 광석과 방어막에 맞춰 교체합니다.')+button('autoLoot','임무 자동 수령','달성한 임무의 결정만 즉시 회수합니다.')+button('autoEscort','보스전 베가 출격','위성이 뜨면 포격선으로 교체하고 격파 후 원래 편성으로 돌아갑니다.')+'<h3>게임 속도</h3>'+options('pace',['','1배','2배'])+'<button class="cost on" data-go>채굴 계속하기</button>'
+ return aiming+'<h3>자동 강화</h3>'+options('smartBuy',['끔','균형','화력','수익'])+'<p>'+['크레딧은 직접 강화할 때만 사용합니다.','네 가지 강화 중 가장 저렴한 항목을 구매합니다.','드릴 출력과 회전 속도에 더 많은 크레딧을 씁니다.','광물 가치에 더 많은 크레딧을 씁니다.'][s.smartBuy]+' 결정과 코어는 자동으로 쓰지 않습니다.</p><h3>구매 시 남길 현재 잔액</h3>'+options('reserve',['제한 없음','25%','50%'])+'<h3>먼저 캘 광석</h3>'+options('priority',priorityNames)+'<p>선택한 종류가 없으면 가까운 광석을 캡니다. 화면을 누르면 직접 지정한 광석이 우선입니다.</p>'+button('autoBoost','오버드라이브','완전히 충전되면 자동으로 가동합니다.')+button('autoGun','추천 무기 자동 교체','남은 광석과 방어막에 맞춰 교체합니다.')+button('autoLoot','임무 자동 수령','달성한 임무의 결정만 즉시 회수합니다.')+button('autoEscort','보스전 베가 출격','위성이 뜨면 포격선으로 교체하고 격파 후 원래 편성으로 돌아갑니다.')+'<h3>게임 속도</h3>'+options('pace',['','1배','2배'])+'<button class="cost on" data-go>채굴 계속하기</button>'
 }
 function collect(){
  let total=0;
@@ -354,6 +406,7 @@ function collect(){
 }
 
 function show(t){
+ if(!available(t))return;
  const same=tab===t&&menu.open,active=document.activeElement,anchor=same&&active&&detail.contains(active)?[...detail.querySelectorAll('button')].indexOf(active):-1;
  tab=t;if(!menu.open)menu.showModal();
  menu.classList.toggle('atlasModal',atlasTabs.includes(tab));
@@ -376,17 +429,20 @@ function show(t){
   h+='<div class="fit"><b>10구역부터 · '+hazards[index].name+'</b><small>'+hazards[index].info+' F 키나 특수 행동 버튼으로도 차단할 수 있습니다. 직접 차단하면 별가루를 얻습니다.</small></div>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>헬리오 마이너 v3.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v4.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
  if(tab==='help')h='<p><b>특별 원정</b>은 일반 탐사와 함께 진행됩니다. 세력별 의뢰를 달성하면 외곽 성계가 열립니다. 항법 연구에서 선호하는 무기·동행선·유물을 확인하세요.</p><p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
  if(['voyage','relics','map'].includes(tab)){
   h='<div class="switch">'+['voyage','relics','map'].map((k,i)=>'<button data-tab="'+k+'" class="'+(k===tab?'selected':'')+'">'+['파견','유물','항성 지도'][i]+'</button>').join('')+'</div>'+h
  }
  detail.innerHTML=h;
+ if(academy)for(const button of detail.querySelectorAll('[data-tab]'))button.hidden=!available(button.dataset.tab);
+ if(academy&&!available('pilot'))for(const button of detail.querySelectorAll('[data-toggle=autoGun]'))button.hidden=true;
  if(anchor>=0)detail.querySelectorAll('button')[anchor]?.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;
  let d=b.dataset;
+ if(academy&&d.aim!=null&&available('pilot')){academy.auto=!academy.auto;target=focus=null;show('pilot');hud();save();return}
  if(d.jump!=null){region=+d.jump;farRoute=false}
  if(b.id==='atlas'&&!A.job){const pending=systems.findIndex((_,i)=>quest(i).ready);if(pending>=0){region=pending;farRoute=false}}
  atlasClick(d);
@@ -423,8 +479,8 @@ document.addEventListener('click',e=>{
   show('lab');set('#result',studies[i][0]+' 연구 완료 · Lv.'+s.lab[i])
  }
  if(d.toggle){
-  if(d.toggle==='autoGun'){toggleGun();if(!s.autoGun)clearEvent('swap')}
-  else s[d.toggle]=!s[d.toggle];
+  if(d.toggle==='autoGun'&&available('pilot')){toggleGun();if(!s.autoGun)clearEvent('swap')}
+  else if(d.toggle!=='autoGun')s[d.toggle]=!s[d.toggle];
   show(tab)
  }
  if(d.escort!=null){swapSlot('escort','wing',+d.escort);show('fleet');set('#fleetMsg',fleet[s.escort].name+' 출격 · '+fleet[s.escort].stat+' +'+fleetPower(s.escort)+'%')}
@@ -435,10 +491,10 @@ document.addEventListener('click',e=>{
  }
  if(d.key){s[d.key]=+d.val;if(d.key==='volume'){s.sound=!!s.volume;soundIcon();wake()}if(d.key==='priority'&&!focus)target=null;show(tab)}
  if(d.all!=null){let total=collect();show('log');detail.insertAdjacentHTML('beforeend','<p>결정 '+total+'개를 받았습니다.</p>')}
- if(b.id==='pace'){s.pace=s.pace===1?2:1;notify('게임 속도 '+s.pace+'배')}
+ if(b.id==='pace'&&available('pace')){s.pace=s.pace===1?2:1;notify('게임 속도 '+s.pace+'배')}
  if(d.up!=null){upgrade(+d.up);return}
  if(b.id==='boost'){boost();return}
- if(b.id==='auto'){if(focus){target=focus=null;notify('자동 채굴로 전환')}else notify('광석을 누르면 해당 광석에 피해 +40%');return}
+ if(b.id==='auto'){if(academy&&available('pilot')){show('pilot');return}if(academy){if(!target){assist();hud();save()}return}if(focus){target=focus=null;notify('자동 채굴로 전환')}else notify('광석을 누르면 해당 광석에 피해 +40%');return}
  if(b.id==='audio'){s.sound=!s.sound;if(s.sound&&!s.volume)s.volume=2;soundIcon();wake()}
  if(b.id==='pause')show('pause');
  if(d.tab){show(d.tab);menu.scrollTop=0}
@@ -480,7 +536,7 @@ let lastHud=0,lastPaint=-100;
 function frame(t){
  const real=clamp((t-last)/1000,0,8*3600);
  let delta=Math.min(real,.15)*s.pace;last=t;
- if(!document.hidden&&(!menu.open||tab==='voyage'||tab==='atlas')){work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d }if(t-lastPaint>=(menu.open?105:s.eco?32:15)){draw();lastPaint=t}if(t-lastHud>(s.eco?196:120)){hud();lastHud=t}}
+ if(!document.hidden&&(!menu.open||tab==='voyage'||tab==='atlas')){if(available('fleet'))work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d }if(t-lastPaint>=(menu.open?105:s.eco?32:15)){draw();lastPaint=t}if(t-lastHud>(s.eco?196:120)){hud();lastHud=t}}
  requestAnimationFrame(frame)
 }
 setInterval(()=>{if(menu.open&&!document.hidden){flightHud();starHud()}},400);
