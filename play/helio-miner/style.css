@@ -248,3 +248,74 @@ dialog{width:min(468px,94vw);scrollbar-width:thin;scrollbar-color:#506694 #14244
  #flag b{font-size:11px}
 }
 @media(max-width:350px) and (orientation:portrait){#action{left:calc(var(--gap) + 137px);min-width:69px;padding-inline:3px;bottom:calc(var(--edge) + var(--dock) + 9px)}}
+
+/* Star atlas · flight instruments */
+:root{--sky:#8bf4ff;--plate:linear-gradient(135deg,#142b50f7,#0b1634fa 75%);--faint:#7cc5fc47}
+body{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+body:before{background:linear-gradient(90deg,#03092070,transparent 27%,transparent 72%,#0208207d),linear-gradient(#030a22b8,transparent 19%,transparent 71%,#020518cc)}
+header button,.res,nav button,footer button,#info{background:var(--plate);border-color:var(--faint)}
+header button,.res{border-radius:11px}
+#stage{padding:0 5px}#stage small,#pct{color:var(--tone)}
+.bar{background:#07142b;height:8px;overflow:hidden}.bar i{background:linear-gradient(90deg,#417aff,var(--tone));box-shadow:0 0 9px var(--tone)}
+nav button{border-radius:15px}
+nav button#atlas{border-color:#70d5ff;background:radial-gradient(ellipse at top,#364b94 0%,#19295e 55%,#101933);color:#dcfaff;box-shadow:inset 0 1px #bce6ff55,0 4px 0 #030b26,0 0 18px #3581ff45}
+#courseHud{position:absolute;right:var(--gap);width:clamp(177px,16vw,248px);top:42%;padding:15px 16px;text-align:left;border-radius:15px;border:1px solid var(--faint);background:linear-gradient(115deg,#101e41f7,#091430cc);box-shadow:0 10px 24px #030c2688}
+#courseHud small{font-size:13px;color:var(--tone);font-weight:700}
+#courseHud strong{display:block;margin:6px 0;font-size:19px;letter-spacing:-.7px}
+#courseHud span{color:#c7dbf6;font-size:13px;display:block}
+#courseHud i{display:block;margin-top:12px;height:4px;border-radius:5px;background:#304365;overflow:hidden}
+#courseHud b{display:block;height:100%;background:var(--tone)}
+footer button{border-radius:15px;box-shadow:inset 0 1px #d1ebff2c,0 5px 12px #03071eaa}
+footer button:not(.poor){border-color:#e9b84790}
+footer .buy{border-radius:8px;background:linear-gradient(110deg,#ffb137,#ffe77d 68%,#ffb636)}
+footer .poor .buy{background:#192f50}
+#info{box-shadow:0 4px 20px #02091c80}
+dialog{border:1px solid #5c86c79a;border-radius:20px;background:linear-gradient(150deg,#17325b,#0c1b39 55%,#07122a);box-shadow:0 23px 80px #01091ff0}
+dialog .head{background:#102244fa;padding-block:13px}
+.atlasModal{width:min(480px,95vw);max-height:92dvh}
+.atlasModal h2{font-size:20px}
+.atlasModal .launch{margin-top:12px;font-size:16px;width:100%;padding:13px;background:linear-gradient(110deg,#65eed6,#81dfff);color:#062540}
+.skyTabs,.linkList,.chapters{display:flex;gap:6px;margin:11px 0}
+.skyTabs button,.linkList button{flex:1;min-width:0;font-size:14px;padding:11px 2px;border:1px solid #3d5478;border-radius:10px;color:#d1e4fe;background:#0b1a36}
+.skyTabs button[aria-pressed=true]{border-color:var(--star);color:var(--star);background:#1d3156}
+.skyTabs svg{width:21px;height:21px;margin-right:4px}
+.starArt{position:relative;aspect-ratio:400/150;background:radial-gradient(ellipse at 65% 45%,color-mix(in srgb,var(--star) 27%,transparent),transparent 69%),linear-gradient(#050a23a1,#070d2994),url(space.webp) 45% 48%/cover;isolation:isolate;overflow:hidden;border:1px solid #718aba85;border-radius:15px;margin:13px 0;color:var(--star)}
+.starArt i{position:absolute;width:29%;aspect-ratio:1;right:12%;top:24%;background:radial-gradient(circle at 25% 15%,#ffffffd8,transparent 20%,#030a25ca 70%),repeating-linear-gradient(18deg,transparent 0 3px,#0d295559 4px 7px),var(--star);border-radius:50%;box-shadow:inset 2px 1px 3px #fff,0 0 26px color-mix(in srgb,var(--star) 65%,transparent)}
+.starArt i:after{content:'';position:absolute;inset:36% -28%;border-radius:50%;border:4px double var(--star);border-top-color:transparent;transform:rotate(-27deg)}
+.starArt img{position:absolute;transform:translate(-50%,-50%) rotate(-16deg);width:14%;filter:drop-shadow(-5px 2px 4px #2db4fc)}
+.starArt .trail{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 3px var(--star))}
+.starArt strong,.starArt small{position:absolute;left:12px;color:white;text-shadow:0 2px 5px #010621,0 0 4px #010621}
+.starArt strong{top:9px;font-size:18px}.starArt small{bottom:7px;font-size:13px;color:var(--star)}
+.atlasModal .switch button{font-size:14px;min-height:40px}.atlasModal .switch button:disabled{color:#9baac3;cursor:default}
+.atlasModal .times{margin:8px 0}.atlasModal .times button{font-size:13px;font-variant-numeric:tabular-nums}
+.starPayout{background:#0b1935;border:1px solid var(--faint);border-radius:12px;padding:12px 14px;color:#ffe09c;font-size:16px;margin-top:10px}
+.starPayout small{display:block;color:#c3d7ff;margin-top:5px;font-size:13px}
+#journeyBar{background:var(--sky);height:100%}#starETA{font-variant-numeric:tabular-nums}
+.decision button{background:#1f3b68;color:#b8fbff!important;line-height:1.55}
+.decision button:last-child{background:#44305b;color:#ffdfab!important}
+.starStory{margin:12px 0 0;padding:14px;background:linear-gradient(125deg,color-mix(in srgb,var(--star) 11%,#09172f),#08142f);border:1px solid color-mix(in srgb,var(--star) 48%,#0d1a31);border-radius:15px}
+.starStory h3{margin:7px 0;font-size:22px}.starStory small,.starStory strong{color:var(--star)}.starStory p{margin:8px 0}
+.starStory .link{margin:8px 0 0}
+.linkList button{font-size:13px}.linkList .linked{color:var(--star);border-color:var(--star)}
+.ledger{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--faint);font-size:14px;color:#c4dbfc}
+.chapters i{flex:1;height:6px;background:#324a75;border-radius:9px}.chapters .done{background:var(--star)}.chapters .now{background:white}
+@media(min-width:761px){nav{gap:clamp(5px,1vh,11px);top:46%}nav button{height:clamp(48px,7.3vh,72px)}}
+@media(max-width:1090px),(max-height:815px){#courseHud{display:none}}
+@media(min-width:761px) and (max-height:610px){nav button{height:43px;font-size:13px}nav svg{height:20px;margin-bottom:0}}
+@media(max-width:760px) and (min-height:571px),(max-width:760px) and (orientation:portrait){
+ nav{gap:4px}nav button{flex:1;min-width:0;max-width:64px;font-size:12px;border-radius:11px;white-space:nowrap}
+ nav svg{width:24px;height:24px}
+ #stage{padding:0}#info{background:none;box-shadow:none}
+ footer button{border-radius:12px}
+ #halo i{opacity:.32}
+}
+@media(max-width:385px){nav{gap:3px}nav button{font-size:12px;letter-spacing:-.6px}.skyTabs button,.linkList button,.ledger{font-size:12px}.skyTabs svg{display:none}.starArt strong{font-size:15px}.starArt small{font-size:12px}.atlasModal .times button{font-size:12px}.atlasModal{padding-inline:12px}.atlasModal .head{margin-inline:-12px;padding-inline:13px}}
+@media(max-height:570px) and (orientation:landscape){
+ nav{gap:3px;top:44%}nav button{height:clamp(25px,7.85vh,44px);border-radius:9px}nav svg{display:none}
+ #info{background:none;box-shadow:none}
+}
+@media(max-height:350px) and (orientation:landscape){nav button{height:23px}}
+body.eco dialog::backdrop{backdrop-filter:none;background:#01041de0}
+body.eco svg,body.eco img{filter:none}
+body.eco #halo{display:none}

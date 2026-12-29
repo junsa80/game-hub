@@ -2,7 +2,7 @@ const canvas=document.getElementById('field'),sprite=new Image();let g=canvas.ge
 let w,h,cx,cy,unit,room,dpr,wide;
 const cos=Math.cos,sin=Math.sin;
 function resize(){
- dpr=Math.min(s.eco?1.15:1.8,devicePixelRatio||1);w=canvas.clientWidth;h=canvas.clientHeight;
+ dpr=Math.min(s.eco?1:1.8,devicePixelRatio||1);w=canvas.clientWidth;h=canvas.clientHeight;
  canvas.width=w*dpr;canvas.height=h*dpr;
  let top=document.querySelector(w<=760&&(h>w||h>570)?'nav':'#stage').getBoundingClientRect().bottom;
  let bottom=document.querySelector(h<=570&&w>h?'footer':'#info').getBoundingClientRect().top;
@@ -66,13 +66,13 @@ function draw(){
  unit=room/(2*(s.radius+2.25));
  g.save();g.translate(cx+(s.calm?0:shake*(Math.random()-.5)*24),cy+(s.calm?0:shake*(Math.random()-.5)*24));g.scale(unit,unit);
  const R=s.radius;
- for(let i=0;i<65;i++){let x=sin(i*334)*w/2/unit,y=cos(i*114.25)*h/2/unit;
- g.globalAlpha=.4+.36*sin(i+clock*2);circle(x,y,.025+i%4*.009,'#dffbff')}g.globalAlpha=1;
+ for(let i=0;i<(s.eco?18:65);i++){let x=sin(i*334)*w/2/unit,y=cos(i*114.25)*h/2/unit;
+ g.globalAlpha=s.calm||s.eco?.55:.4+.36*sin(i+clock*2);circle(x,y,.025+i%4*.009,'#dffbff')}g.globalAlpha=1;
  light(0,0,R*1.6,faction().color,.15);
  g.save();g.rotate(s.calm?0:clock*.034);g.setLineDash([.15,.42]);ring(0,0,R+1.05,faction().color+'99',.045);g.setLineDash([]);ring(0,0,R+1.33,'#70b3ff40',.028);
  for(let i=0;i<4;i++){g.rotate(Math.PI/2);poly([[0,-R-1],[.14,-R-1.42],[-.14,-R-1.42]],'#93daffab')}
  g.restore();
- orbitShield();if(guardian()){for(let b of s.blocks)bossStone(b)}else drawCrust();
+ drawFieldArt(R);orbitShield();if(guardian()){for(let b of s.blocks)bossStone(b)}else drawCrust();
  g.globalCompositeOperation='lighter';
  if(!s.eco&&!s.calm)for(let b of s.blocks)if(colors[b.k]&&b.k!=='armor'&&b.k!=='frost'){
   let t=.5+.5*sin(clock*2.9+b.v*28);light(b.x,b.y,1.48,colors[b.k][2],.1+.19*t);
@@ -94,12 +94,12 @@ function draw(){
  for(let p of sparks){g.globalAlpha=Math.min(1,p.t*5);g.fillStyle=p.c;g.fillRect(p.x,p.y,p.r,p.r*1.2)}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  if(target&&target.h>0){
-  let b=target;g.save();g.translate(b.x,b.y);g.rotate(clock*1.3);
+  let b=target;g.save();g.translate(b.x,b.y);g.rotate(s.calm?0:clock*1.3);
   for(let i=0;i<4;i++){g.rotate(TAU/4);g.strokeStyle=focus?'#fff469':'#fff';g.lineWidth=.09;g.beginPath();g.arc(0,0,b.active?2.5:b.k==='node'?1.45:1.1,0,.82);g.stroke()}g.restore();
   let y=b.y+(b.active?2.52:b.k==='node'?1.45:.94),bw=b.active?4:2;
   g.fillStyle='#06102b';g.fillRect(b.x-bw/2,y,bw,.25);g.fillStyle='#83ffe4';g.fillRect(b.x-bw/2+.04,y+.04,(bw-.08)*b.h/b.m,.16)
  }
- markSeal();drawBeacon();
+ drawHazard();markSeal();drawBeacon();
  companion();
  if(s.lv[3]){
   let {x,y}=drone();g.save();g.translate(x,y);g.rotate(clock*.82);light(0,0,1.3,'#87ffe7',.5);
@@ -114,7 +114,10 @@ function draw(){
    light(-.4,y,.69,tone,.83);poly(hex(.19,-.4,y),tone,'white',.032)
   }
  }
- g.drawImage(sprite,-2,-1.333,4,2.666);
+ if(sprite.complete&&sprite.naturalWidth)g.drawImage(sprite,-2,-1.333,4,2.666);
+ const starTone=houses[A.path].color;
+ poly([[-1.03,-.15],[-.5,-.16],[.1,0],[-.5,.16],[-1.03,.15]],starTone,'#081536',.053);
+ for(let i=0;i<resonance();i++)poly(hex(.093,-.96+.28*i,0),'white');
  const gun=mode(),tint=weapons[gun].tint;
  if(gun>0){
   for(let side of [-1,1]){
@@ -218,27 +221,83 @@ function drawBeacon(){
  circle(0,0,.135,'#fff');poly([[-.06,.1],[.06,.1],[.21,.56],[-.21,.56]],'#9cffd0');g.restore()
 }
 
-// Overlay damaged tiles on the cached board. Rebuild the static layer on
-// removal, resize or warp so antialiased adjoining edges never accumulate.
+// Draw the full rock field once per board or resize. Newly mined hexes
+// are cut out of the backing layer; no full redraw on a large chain blast.
 const crust=document.createElement('canvas'),paint=crust.getContext('2d');
-let layout='',lastBoard=null;
+let layout='',lastBoard=null,remainingTiles=[];
 function drawCrust(){
  const scale=unit*dpr,side=Math.ceil((s.radius+1)*scale)*2;
- const key=[side,scale,s.z,s.blocks.length].join('/');
- const fresh=key!==layout||lastBoard!==s.blocks;
- if(fresh){
+ const key=[side,scale,s.z].join('/');
+ if(key!==layout||lastBoard!==s.blocks){
   crust.width=crust.height=side;
   paint.setTransform(scale,0,0,scale,side/2,side/2);
-  layout=key;lastBoard=s.blocks
- }
-
- if(fresh){
+  layout=key;lastBoard=s.blocks;remainingTiles=s.blocks.slice();
   const screen=g;g=paint;
   for(let b of s.blocks)stone(b,true);
   g=screen
+ }else if(remainingTiles.length!==s.blocks.length){
+  paint.save();paint.globalCompositeOperation='destination-out';
+  for(const b of remainingTiles)if(b.h<=0){
+   paint.beginPath();
+   for(const [x,y] of shape)paint.lineTo(b.x+x*1.09,b.y+.05+y*1.11);
+   paint.closePath();paint.fillStyle='#000';paint.fill()
+  }
+  paint.restore();remainingTiles=s.blocks.slice()
  }
  g.drawImage(crust,-side/2/scale,-side/2/scale,side/scale,side/scale);
- for(let b of s.blocks)if(b.h<b.m||b.flash>clock)stone(b)
+ for(const b of s.blocks)if(b.h<b.m||b.flash>clock||b.k==='frost'&&!b.ice)stone(b)
+}
+function drawFieldArt(R){
+ if(s.eco)return;
+ const c=faction().color,spin=s.calm?0:clock;
+ g.save();
+ // Fine alignment ticks and moving asteroid debris on the outer orbit.
+ g.rotate(.025*spin);
+ for(let i=0;i<60;i++){
+  g.rotate(TAU/60);g.fillStyle=i%5?c+'63':c+'ca';
+  g.fillRect(-.023,R+1.49,.046,i%5?.09:.26)
+ }
+ for(let i=0;i<13;i++){
+  const a=i*2.397+spin*(i%2?.023:-.02),r=R+1.95+.35*sin(i*21);
+  g.save();g.translate(cos(a)*r,sin(a)*r);g.rotate(a*5+.16*spin);
+  const k=.055+.035*(i%5);
+  g.scale(k,k);poly([[0,-1],[1,-.3],[.7,.65],[-.25,1],[-1,.16],[-.83,-.69]],'#152849',c+'92',.13);
+  poly([[-1,.16],[0,-1],[1,-.3],[0,-.15]],c+'89');g.restore()
+ }
+ g.restore();
+ if(s.warp&&!s.calm){
+  g.save();g.strokeStyle=c+'ab';g.lineWidth=.055;
+  for(let i=0;i<42;i++){const a=i*2.399,r=1+((i*7.71+spin*21)%17);g.beginPath();g.moveTo(cos(a)*r,sin(a)*r);g.lineTo(cos(a)*r*1.4,sin(a)*r*1.4);g.stroke()}
+  g.restore()
+ }
+}
+function drawHazard(){
+ const p=hazard();if(!p)return;
+ const {k,t,marked:b,aim,ready}=p,color=ready?['#ffe98f','#a5faff','#ff9cd7'][k]:'#ff8859';
+ g.save();g.strokeStyle=color;g.lineWidth=.075;
+ if(k===0){
+  g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.y,b.x));g.fillStyle='#ffe781';
+  for(let sign of [-1,1]){g.save();g.scale(1,sign);poly([[-1.3,-1.42],[.05,-2.03],[1.3,-1.42],[.05,-1.74]],'#ffe781','#fff7c4',.07);g.restore()}
+  g.restore()
+ }else if(k===1){
+  for(let sign of [-1,1]){
+   g.save();g.rotate(sign*(s.calm?.6:t*.19));g.beginPath();g.ellipse(0,0,6.85,2.55,0,0,TAU);
+   g.strokeStyle=sign>0?'#f286fa':color;g.lineWidth=.11;g.stroke();g.restore()
+  }
+ }else{
+  for(let i=0;i<7;i++){
+   const n=s.calm?i/7:1-((t*.53+i/7)%1);
+   circle(n*b.x,n*b.y,.11+.12*n,color);
+   if(!s.eco)light(n*b.x,n*b.y,.42,color,.6)
+  }
+ }
+ g.translate(aim.x,aim.y);
+ const r=k===1?2.91:1.94;
+ g.lineWidth=.18;g.beginPath();g.arc(0,0,r,-Math.PI/2,TAU*(1-t/8)-Math.PI/2);g.stroke();
+ if(ready){
+  for(let i=0;i<4;i++){g.rotate(TAU/4);poly([[0,-r+.26],[.23,-r-.3],[-.23,-r-.3]],'#fff',color,.05)}
+ }
+ g.restore()
 }
 function markSeal(){
  const core=guardian();

@@ -41,7 +41,7 @@ function commandPanel(){
  }).join('');
  h+='<p role="status" id="training">합계 Lv.3에 지원선, Lv.6에 보조 유물 슬롯이 열립니다.</p>';
  h+='<div class="switch"><button data-tab="fleet">함대 '+(done>=3?'편성':'Lv.3')+'</button><button data-tab="relics">유물 '+(done>=6?'장착':'Lv.6')+'</button><button data-route="3">휘장 탐사</button></div>';
- h+='<h3>세력 항로</h3><p>구역마다 아래 순서로 관할 세력이 바뀝니다. 각 세력에서 구역 5개를 돌파할 때마다 부품 5개와 코어 1개를 받습니다.</p>';
+ h+='<button class="cost" data-tab="saga">세력 의뢰와 특별 원정</button><h3>세력 항로</h3><p>구역마다 아래 순서로 관할 세력이 바뀝니다. 각 세력에서 구역 5개를 돌파할 때마다 부품 5개와 코어 1개를 받습니다.</p>';
  for(let k=0;k<3;k++){
   const n=(i+k)%3,v=houses[n];
   h+='<section class="routeLine" style="--tone:'+v.color+'"><b>'+(k?'구역 '+(s.z+k):'현재')+' · '+v.name+'</b><small>'+v.zone+' · '+v.event+'<br>돌파 '+s.rep[n]+'회 · 다음 보상까지 '+(5-s.rep[n]%5)+'회</small></section>'
@@ -58,15 +58,125 @@ function supportPanel(relic){
  }).join('')+'<button data-support="-1" class="'+(s[key]<0?'selected':'')+'">'+(relic&&s.scans.filter(Boolean).length<2?'추가 유물 필요':'해제')+'</button></div>'
 }
 function preferences(){
- return '<h3>효과음 크기</h3>'+options('volume',['무음','작게','보통','크게'])+'<h3>화면 설정</h3><div class="switch">'+['calm','eco'].map((k,i)=>'<button data-toggle="'+k+'" class="'+(s[k]?'selected':'')+'" aria-pressed="'+s[k]+'">'+['동작 줄이기','저전력 모드'][i]+' '+(s[k]?'켬':'끔')+'</button>').join('')+'</div><p>동작 줄이기는 흔들림·섬광·파편을 끕니다. 저전력 모드는 그래픽을 초당 30프레임으로 제한합니다.</p><p>F 특수 행동 · 1~4 강화 · Space 오버드라이브 · P 일시정지</p>'
+ return '<h3>효과음 크기</h3>'+options('volume',['무음','작게','보통','크게'])+'<h3>화면 설정</h3><div class="switch">'+['calm','eco'].map((k,i)=>'<button data-toggle="'+k+'" class="'+(s[k]?'selected':'')+'" aria-pressed="'+s[k]+'">'+['동작 줄이기','저전력 모드'][i]+' '+(s[k]?'켬':'끔')+'</button>').join('')+'</div><p>동작 줄이기는 흔들림·섬광·파편을 끕니다. 저전력 모드는 그래픽을 초당 30프레임으로 제한합니다.</p><p>R 원정 · F 특수 행동 · 1~4 강화 · Space 오버드라이브 · P 일시정지</p>'
 }
 const baseStat=i=>[damage(),rate()/(mode()===3?2.4:1),value(),dronePower()][i];
 const statText=(i,n=baseStat(i))=>i===1?n.toFixed(2):n>=1000?fmt(n):+n.toFixed(n<100?1:0);
 function statPair(i){
  const a=baseStat(i);
- const b=[a*1.175,a+.426/(mode()===3?2.4:1),a*1.095,damage()*doctrine(0)*(s.lv[3]+1)*.92*(1+eff(5))][i];
+ const b=[a*1.175,a+.426/(mode()===3?2.4:1),a*1.095,damage()*pathPower(0)*doctrine(0)*(s.lv[3]+1)*.92*(1+eff(5))][i];
  return statText(i,a)+' → '+statText(i,b)+(i===1?'/초':'')
 }
+
+// Star atlas views share the existing dialog and its keyboard focus.
+let region=A.job?.i??A.path,farRoute=A.job?.far||false,distance=A.job?.d??0;
+const atlasTabs=['atlas','saga','paths'];
+const starNav=()=>'<div class="switch atlasNav">'+atlasTabs.map((k,i)=>'<button data-tab="'+k+'" class="'+(tab===k?'selected':'')+'">'+['특별 원정','세력 의뢰','항법 연구'][i]+'</button>').join('')+'</div>';
+const regionName=j=>systems[j.i][j.far?'far':'name'];
+const starCost=j=>'별가루 +'+j.dust+' · '+systems[j.i].reward+' +'+j.loot;
+function starChoice(i){
+ return '<div class="skyTabs">'+houses.map((h,k)=>'<button style="--star:'+h.color+'" data-region="'+k+'" aria-pressed="'+(i===k)+'">'+svg(h.icon)+h.name+(quest(k).ready?' ◆':'')+'</button>').join('')+'</div>'
+}
+function starArt(j){
+ const shape=[
+ [[12,67],[33,29],[60,63],[87,27]],
+ [[12,49],[39,69],[58,22],[88,48]],
+ [[10,70],[33,26],[72,24],[88,66]]
+ ][j.i].map(([x,y])=>[x,j.far?96-y:y]);
+ const pts=shape.map(([x,y])=>x*4+','+y*1.5).join(' ');
+ let h='<div class="starArt" style="--star:'+houses[j.i].color+'"><i></i><svg class="trail" viewBox="0 0 400 150" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="5 6" points="'+pts+'"/>';
+ h+=shape.map(([x,y],n)=>'<g transform="translate('+x*4+' '+y*1.5+')"><circle r="'+(n===3?12:8)+'" fill="#0a1636" stroke="currentColor" stroke-width="2"/><circle r="3.8" fill="white"/></g>').join('')+'</svg>';
+ const stage=chartStage(),point=shape[Math.max(0,stage)];
+ return h+'<img src="ship.svg" alt="" style="left:'+point[0]+'%;top:'+point[1]+'%"><strong>'+regionName(j)+'</strong><small>'+(j.far?'외곽':'내곽')+' · '+houses[j.i].name+'</small></div>'
+}
+function atlasPanel(){
+ const j=A.job||forecast(region,farRoute,distance),i=j.i,p=systems[i],stage=chartStage();
+ let h=starNav();
+ if(!A.job)h+=starChoice(i);
+ h+=starArt(j);
+ if(!A.job){
+  h+='<div class="switch"><button data-far="0" class="'+(!farRoute?'selected':'')+'">'+p.name+'</button><button data-far="1" '+(A.chapters[i]<2?'disabled':'')+' class="'+(farRoute?'selected':'')+'">'+p.far+(A.chapters[i]<2?' · 의뢰 2단계':'')+'</button></div>';
+  h+='<div class="switch times">'+distances.map((t,k)=>farRoute&&k===3?'':'<button data-distance="'+k+'" class="'+(distance===k?'selected':'')+'">'+tripTime(forecast(i,farRoute,k).sec)+'</button>').join('')+'</div>';
+  h+='<div class="starPayout">'+starCost(j)+'<small>항법 연계 '+j.combo+'/3 · 별가루 +'+j.combo*20+'%'+(j.combo===3?'':' · 항법 연구에서 조합 확인')+'</small></div>';
+  h+='<button class="cost on launch" data-chart>원정 출발 · '+tripTime(j.sec)+'</button><p>기존 탐사와 동시에 진행됩니다. 게임을 닫아도 귀환하며, 비행 중 세 번의 선택으로 보상을 더 받을 수 있습니다.</p>';
+  if(A.last)h+='<div class="fit"><b>최근 귀환 · '+regionName(A.last)+'</b><small>'+starCost(A.last)+'</small></div>'
+ }else{
+  h+='<div id="journey" data-stage="'+stage+'"><div class="parts"><b id="starETA">'+(stage<3?tripTime(timeLeft()):'귀환 완료')+'</b><small>'+j.choices.filter(c=>c>=0).length+' / 3 선택 · '+starCost(j)+'</small></div><div class="track"><div id="journeyBar"></div></div>';
+  if(stage===3)h+='<button class="cost on launch" data-dock="'+j.id+'">원정 보상 받기</button>';
+  else{
+   h+='<h3>'+['첫 번째','두 번째','마지막'][stage]+' 경유지 · '+[p.task,'파편 지대','귀환 통로'][stage]+'</h3>';
+   if(j.choices[stage]<0)h+='<div class="switch decision"><button data-steer="0" data-stage="'+stage+'" data-job="'+j.id+'">성운 분석<br>별가루 +'+Math.max(1,Math.floor(distances[j.d].pay/6))+'</button><button data-steer="1" data-stage="'+stage+'" data-job="'+j.id+'">'+p.task+'<br>'+p.reward+' +'+p.count*Math.max(1,Math.floor(distances[j.d].pay/8))+'</button></div><p>경유지마다 한 번 선택할 수 있습니다. 선택하지 않으면 기본 보상으로 통과합니다.</p>';
+   else h+='<div class="fit" role="status"><b>'+(j.choices[stage]?p.task:'성운 분석')+' 완료</b><small>추가 보상이 반영됐습니다. 다음 지점까지 자동 항해합니다.</small></div>';
+   h+='<button class="cost link" data-go>채굴 화면으로</button>'
+  }
+  h+='</div>'
+ }
+ return h
+}
+function storyPanel(){
+ const i=region,p=systems[i],q=quest(i);
+ let h=starNav()+starChoice(i);
+ h+='<div class="starStory" style="--star:'+houses[i].color+'"><small>'+houses[i].name+' · '+(q.cycle+1)+'회차 · '+(q.k+1)+'/5</small><h3>'+q.title+'</h3><p>'+q.story+'</p>';
+ h+='<div class="chapters">'+p.titles.map((t,k)=>'<i class="'+(k<q.k?'done':k===q.k?'now':'')+'"></i>').join('')+'</div>';
+ h+='<strong>'+q.label+'　'+q.have+' / '+q.need+'</strong><p>별가루 +'+q.dust+' · 휘장 +'+(q.k+1)+(q.n===1?' · 외곽 성계 개방':q.k===4?' · 원정 별가루 +10%':'')+'</p>';
+ h+=q.ready?'<button class="cost on launch" data-contract="'+q.n+'" data-house="'+i+'">의뢰 보상 받기</button>':'<button class="cost link" '+([0,2,4].includes(q.k)?'data-tochart':'data-go')+'>'+([0,2,4].includes(q.k)?'특별 원정 보기':'채굴 계속하기')+'</button>';
+ h+='</div><p>의뢰는 누적 기록을 사용합니다. 2단계를 마치면 외곽 성계가 열립니다. 5단계 완료 시 같은 세력의 별가루 보상이 영구 증가하고 다음 회차가 시작됩니다.</p>';
+ h+=houses.map((v,k)=>'<div class="ledger"><b>'+v.name+'</b><span>의뢰 '+A.chapters[k]+' · 귀환 '+A.visits[k]+' · 외곽 '+A.elite[k]+'</span></div>').join('');
+ return h+'<div class="fit"><b>심층 전적</b><small>패턴 차단 '+A.intercepts+'회 · 고난도 보스 격파 '+A.deep+'회</small></div>'
+}
+function pathPanel(){
+ const i=region,p=systems[i],lv=A.levels[i],sync=links(i),active=A.path===i;
+ let h=starNav()+starChoice(i)+'<div class="parts"><b>별가루 '+fmt(A.dust)+'</b><small>사용 중 · '+systems[A.path].role+'</small></div>';
+ const detailText=['분광탄 '+Math.min(3,1+resonance(i))+'발 · 한 발당 '+Math.round(50+40*resonance(i)+8*Math.min(12,lv))+'%','금광 추가 수익 ×'+goldPremium(),'보스 피해 +'+(15+15*resonance(i))+'% · 방벽 타격 간격 '+(.95-.13*resonance(i)).toFixed(2)+'초'][i];
+ h+='<section class="starStory" style="--star:'+houses[i].color+'"><small>선택 효과 · 연계 '+resonance(i)+'/3</small><h3>'+p.role+'</h3><p>'+p.skill+'</p><strong>'+detailText+'</strong>';
+ h+='<div class="linkList">'+[weapons[p.gun].name,fleet[p.ship].name,destinations[p.relic].relic].map((t,k)=>'<button data-tab="'+['arms','fleet','relics'][k]+'" class="'+(sync[k]?'linked':'')+'">'+(sync[k]?'✓ ':'')+t+'</button>').join('')+'</div>';
+ h+='<button class="cost link '+(active?'on':'')+'" data-path="'+i+'" '+(active?'disabled':'')+'>'+(active?'항법 사용 중':'이 항법으로 변경')+'</button></section>';
+ h+='<div class="row"><div>영구 연구 Lv.'+lv+'<small>'+p.perk+' +'+lv*p.step+'% → +'+(lv+1)*p.step+'%</small></div><button class="cost '+(A.dust>=pathCost(i)?'on':'poor')+'" data-starup="'+i+'">별가루 '+pathCost(i)+'</button></div><p id="starNote" role="status">연구 효과는 항법을 바꿔도 유지됩니다. 위 장비를 누르면 장착 메뉴가 열립니다. 출발 시 같은 세력의 연계 하나마다 원정 별가루가 20% 늘어납니다.</p>';
+ return h
+}
+function atlasClick(d){
+ if(d.region!=null){region=+d.region;farRoute=false;show(tab)}
+ else if(d.far!=null){farRoute=!!+d.far;if(farRoute&&distance===3)distance=2;show(tab)}
+ else if(d.distance!=null){distance=+d.distance;show(tab)}
+ else if(d.chart!=null&&chart(region,farRoute,distance)){show('atlas');sweep(0);ping(270,.35,'triangle')}
+ else if(d.steer!=null){if(steer(+d.job,+d.stage,+d.steer))ping(1290,.23);show('atlas')}
+ else if(d.dock!=null&&dock(+d.dock)){
+  region=A.last.i;distance=A.last.d;farRoute=A.last.far;
+  show('saga');menu.scrollTop=0;detail.querySelector('.atlasNav').insertAdjacentHTML('afterend','<div class="starPayout" role="status">회수 완료 · '+starCost(A.last)+'</div>');sweep(1);ping(1160,.32,'triangle')
+ }
+ else if(d.contract!=null&&rewardQuest(+d.house,+d.contract)){show('saga');ping(910,.34)}
+ else if(d.tochart!=null){farRoute=A.chapters[region]>=2;if(farRoute&&distance===3)distance=2;show('atlas')}
+ else if(d.path!=null){A.path=+d.path;show('paths')}
+ else if(d.starup!=null){
+  if(researchStar(+d.starup)){show('paths');set('#starNote','연구 완료 · '+systems[region].perk+' +'+A.levels[region]*systems[region].step+'%');ping(1010,.2)}
+  else set('#starNote','별가루 '+(pathCost(region)-A.dust)+'개가 더 필요합니다.')
+ }
+}
+let previousSky='',lastGate='';
+function starHud(){
+ const j=A.job,n=timeLeft(),stage=chartStage(),pending=systems.findIndex((_,i)=>quest(i).ready);
+ const id=j?j.i:pending>=0?pending:A.path;
+ const key=[j?.id,n,id,A.dust,A.path,A.chapters[id],pending,A.visits[id],s.rep[id],A.salvage[id],stage,j?.choices[stage],resonance()].join('/');
+ if(key!==previousSky){
+  previousSky=key;
+  const q=quest(id),live=!!j&&stage<3&&j.choices[stage]===-1;
+  $('#atlas').classList.toggle('ready',j?!n||live:pending>=0);
+  set('#starLabel',j&&!n?'귀환':'원정');$('#atlas').setAttribute('aria-label',j&&!n?'원정 귀환 · 보상 회수':j?'원정 · '+tripTime(n):'특별 원정');
+  set('#starTag',j?'특별 원정 · '+(n?tripTime(n):'도착'):'별가루 '+fmt(A.dust)+' · '+resonance()+'/3 연계');
+  set('#starName',j?regionName(j):pending>=0?'의뢰 보상 도착':systems[A.path].role);
+  set('#starGoal',j?(n?(live?'경유지 선택 가능':'자동 항해 중'):'보상 회수 가능'):q.title+' · '+q.have+'/'+q.need);
+  $('#starProgress').style.width=(j?100*(1-n/j.sec):Math.min(100,100*q.have/q.need))+'%';
+  $('#courseHud').dataset.tab=pending>=0&&!j?'saga':'atlas';
+  $('#courseHud').dataset.jump=id;
+  if(j&&lastGate!==j.id+'-'+stage){if(lastGate)ping(stage===3?1140:680,.24,'triangle');lastGate=j.id+'-'+stage}
+ }
+ if(menu.open&&tab==='atlas'&&j&&$('#journey')){
+  if(+$('#journey').dataset.stage!==stage)show('atlas');
+  if(n)set('#starETA',tripTime(n));
+  $('#journeyBar').style.width=(100*(1-n/j.sec))+'%'
+ }
+}
+
 function campaignHud(){
  const f=faction();$('#sec').dataset.number='S'+s.z;
  if($('#flag').dataset.house!==String(house())){
@@ -82,7 +192,7 @@ function campaignHud(){
   const core=guardian(),t=tactics[bossType()];
   set('#hint',core.broken?'역류 성공 · 휘장 +2':windowOpen(core)?t[2]+' · 핵 터치':t[0]+' · '+t[1])
  }
- document.body.classList.toggle('calm',s.calm)
+ document.body.classList.toggle('calm',s.calm);document.body.classList.toggle('eco',s.eco)
 }
 
 function fleetPanel(){
@@ -150,8 +260,27 @@ function relicPanel(){
 
 function notify(t,d=1750,important=false){clearTimeout(toastTimer);$('#note').classList.toggle('important',important);set('#note',t);$('#note').style.opacity=1;toastTimer=setTimeout(()=>$('#note').style.opacity=0,d)}
 function wake(){try{audio??=new AudioContext();if(s.sound&&audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+// A filtered noise sweep marks launch, recovery and shield collapse.
+// Reuse the buffer, then disconnect every transient node when its voice ends.
+let noiseClip,lastSweep=-1;
+function sweep(kind){
+ if(!audio||!s.sound||!s.volume||document.hidden||audio.state!=='running'||s.eco)return;
+ const t=audio.currentTime;if(t-lastSweep<.2)return;lastSweep=t;
+ if(!noiseClip){
+  noiseClip=audio.createBuffer(1,Math.ceil(audio.sampleRate*.72),audio.sampleRate);
+  const data=noiseClip.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=2*Math.random()-1
+ }
+ const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+ const [start,end,d]=[[110,2300,.64],[1580,240,.44],[2700,95,.55]][kind];
+ src.buffer=noiseClip;filter.type='bandpass';filter.Q.value=1.85;
+ filter.frequency.setValueAtTime(start,t);filter.frequency.exponentialRampToValueAtTime(end,t+d);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.06*s.volume,t+d*.17);gain.gain.exponentialRampToValueAtTime(.0001,t+d);
+ src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};src.start(t);src.stop(t+d)
+}
+let lastSound=0;
 function ping(freq,d=.13,type='sine',v=.044){
  if(!audio||!s.volume||!s.sound||document.hidden||audio.state!=='running')return;
+ if(d<.13){if(audio.currentTime-lastSound<(s.eco?.09:.045))return;lastSound=audio.currentTime}
  let o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;
  o.type=type;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(freq*.41,t+d);
  a.gain.setValueAtTime(v*[0,.35,.8,1.3][s.volume],t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(audio.destination);o.start();o.stop(t+d)
@@ -185,7 +314,8 @@ function hud(){
  for(let i=0;i<4;i++){let b=buttons[i];b.classList.toggle('poor',s.money<cost(i));set('[data-up="'+i+'"] small',s.lv[i]?'Lv.'+s.lv[i]:'해금');set('[data-up="'+i+'"] .buy span',fmt(cost(i)));set('[data-up="'+i+'"] .pair',statPair(i))}
  $('[data-tab=log]').classList.toggle('ready',missions.some((m,i)=>s.stats[i]>=goal(i)));
  $('[data-tab=gear]').classList.toggle('ready',s.gems>=5);
- campaignHud();
+ campaignHud();starHud();
+ const pattern=hazard();if(pattern)set('#hint',hazards[pattern.k].name+' · '+pattern.caption);
 }
 function soundIcon(){$('#audio').innerHTML=svg(s.sound?'sound':'mute');$('#audio').setAttribute('aria-label',s.sound?'효과음 끄기':'효과음 켜기')}
 function upgrade(i){
@@ -208,7 +338,7 @@ function arsenalPanel(){
  return html+'<button class="cost '+(s.autoGun?'on':'')+'" data-toggle="autoGun">추천 무기 자동 교체 '+(s.autoGun?'켜짐':'꺼짐')+'</button><p>직접 장착하면 자동 교체가 해제됩니다.</p>'+(s.journal.length?'<h3>최근 해금 및 교체</h3>'+eventLog():'')
 }
 function labPanel(){
- return '<div class="switch"><button data-tab="arms">주무기</button><button data-tab="lab" class="selected">코어 연구 · '+s.cores+'</button></div><p>중심핵을 깨면 코어 2개, 금빛 위성을 누르면 방벽이 즉시 깨집니다. 다른 위성까지 총 2기를 금빛일 때 누르면 코어 1개를 더 얻습니다. 연구 효과는 모든 구역에 영구 적용됩니다.</p>'+studies.map(([name,icon,desc,step],i)=>'<div class="row">'+svg(icon)+'<div>'+name+' Lv.'+s.lab[i]+'<small>'+desc+' +'+s.lab[i]*step+'% → +'+(s.lab[i]+1)*step+'%</small></div><button data-study="'+i+'" class="cost '+(s.cores>=studyCost(i)?'on':'poor')+'">코어 '+studyCost(i)+'</button></div>').join('')+'<p id="result">보유 코어 '+s.cores+'개 · 다음 중심핵은 '+(s.z-biome()+4)+'구역에 있습니다.</p>'
+ return '<div class="switch"><button data-tab="arms">주무기</button><button data-tab="lab" class="selected">코어 연구 · '+s.cores+'</button></div><p>일반 중심핵을 깨면 코어 2개, 금빛 위성을 누르면 방벽이 즉시 깨집니다. 다른 위성까지 총 2기를 금빛일 때 누르면 코어 1개를 더 얻습니다. 연구 효과는 모든 구역에 영구 적용됩니다.</p>'+studies.map(([name,icon,desc,step],i)=>'<div class="row">'+svg(icon)+'<div>'+name+' Lv.'+s.lab[i]+'<small>'+desc+' +'+s.lab[i]*step+'% → +'+(s.lab[i]+1)*step+'%</small></div><button data-study="'+i+'" class="cost '+(s.cores>=studyCost(i)?'on':'poor')+'">코어 '+studyCost(i)+'</button></div>').join('')+'<p id="result">보유 코어 '+s.cores+'개 · 다음 중심핵은 '+(s.z-biome()+4)+'구역에 있습니다.</p>'
 }
 function options(key,labels){
  return '<div class="switch">'+labels.map((v,i)=>!v?'':'<button data-key="'+key+'" data-val="'+i+'" class="'+(s[key]===i?'selected':'')+'" aria-pressed="'+(s[key]===i)+'">'+v+'</button>').join('')+'</div>'
@@ -226,8 +356,9 @@ function collect(){
 function show(t){
  const same=tab===t&&menu.open,active=document.activeElement,anchor=same&&active&&detail.contains(active)?[...detail.querySelectorAll('button')].indexOf(active):-1;
  tab=t;if(!menu.open)menu.showModal();
- set('h2',({command:'세력 연구',voyage:'탐사 관제실',relics:'탐사 유물',fleet:'동행 함대',arms:'무기고',lab:'연구소',pilot:'채굴 자동화',gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
- let h=tab==='command'?commandPanel():tab==='voyage'?routePanel():tab==='relics'?relicPanel():tab==='fleet'?fleetPanel():tab==='arms'?arsenalPanel():tab==='lab'?labPanel():tab==='pilot'?automatePanel():'';
+ menu.classList.toggle('atlasModal',atlasTabs.includes(tab));
+ set('h2',({atlas:'특별 원정',paths:'항법 연구',saga:'세력 의뢰',command:'세력 연구',voyage:'탐사 관제실',relics:'탐사 유물',fleet:'동행 함대',arms:'무기고',lab:'연구소',pilot:'채굴 자동화',gear:'채굴 장비',log:'임무',map:'항성 지도',pause:'일시정지',help:'채굴 안내'})[tab]);
+ let h=tab==='atlas'?atlasPanel():tab==='paths'?pathPanel():tab==='saga'?storyPanel():tab==='command'?commandPanel():tab==='voyage'?routePanel():tab==='relics'?relicPanel():tab==='fleet'?fleetPanel():tab==='arms'?arsenalPanel():tab==='lab'?labPanel():tab==='pilot'?automatePanel():'';
  if(tab==='gear'){
   h='<p>결정 <b>◆ '+fmt(s.gems)+'</b> 보유 · 최대 2개를 장착합니다.<br>같은 장비가 나오면 자동으로 합성되어 강화됩니다.</p>';
   h+=gear.map(([name,ic,desc,a,d],i)=>{
@@ -242,10 +373,11 @@ function show(t){
  if(tab==='map'){
   let index=Math.floor((s.z-1)/5)%3,boss=bosses[index],t=tactics[index];
   h='<div class="fit"><b>'+(s.z-biome()+4)+'구역 · '+boss[0]+'</b><small>'+boss[1]+' '+t[0]+' · '+t[1]+'. 핵 노출 직후부터 9초마다 4초간 '+t[2]+'. 처음 3초 동안 핵은 내구도 20%를 지킵니다. 역류 중 핵을 눌러 남은 내구도를 38% 줄이고 휘장 2개를 더 받으세요.</small></div><p>구역을 돌파할 때마다 드릴 기본 피해가 4.5% 증가합니다.</p>';
+  h+='<div class="fit"><b>10구역부터 · '+hazards[index].name+'</b><small>'+hazards[index].info+' F 키나 특수 행동 버튼으로도 차단할 수 있습니다. 직접 차단하면 별가루를 얻습니다.</small></div>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>헬리오 마이너 v2.0.1 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
- if(tab==='help')h='<p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v3.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='help')h='<p><b>특별 원정</b>은 일반 탐사와 함께 진행됩니다. 세력별 의뢰를 달성하면 외곽 성계가 열립니다. 항법 연구에서 선호하는 무기·동행선·유물을 확인하세요.</p><p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
  if(['voyage','relics','map'].includes(tab)){
   h='<div class="switch">'+['voyage','relics','map'].map((k,i)=>'<button data-tab="'+k+'" class="'+(k===tab?'selected':'')+'">'+['파견','유물','항성 지도'][i]+'</button>').join('')+'</div>'+h
  }
@@ -255,6 +387,9 @@ function show(t){
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;
  let d=b.dataset;
+ if(d.jump!=null){region=+d.jump;farRoute=false}
+ if(b.id==='atlas'&&!A.job){const pending=systems.findIndex((_,i)=>quest(i).ready);if(pending>=0){region=pending;farRoute=false}}
+ atlasClick(d);
  if(b.id==='action'){assist();hud();save();return}
  if(d.train!=null){
   const i=+d.train;
@@ -327,6 +462,7 @@ document.addEventListener('click',e=>{
 menu.addEventListener('click',e=>{if(e.target===menu){let r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()}});
 window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
  if(!menu.open){
+  if(e.code==='KeyR'){wake();show('atlas')}
   if(e.code==='KeyF'){wake();assist();hud();save()}
   if(/^Digit[1-4]$/.test(e.code)){wake();upgrade(+e.code.slice(-1)-1)}
  }
@@ -344,10 +480,10 @@ let lastHud=0,lastPaint=-100;
 function frame(t){
  const real=clamp((t-last)/1000,0,8*3600);
  let delta=Math.min(real,.15)*s.pace;last=t;
- if(!document.hidden&&(!menu.open||tab==='voyage')){work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d }if(t-lastPaint>=(s.eco?32:15)){draw();lastPaint=t}if(t-lastHud>110){hud();lastHud=t}}
+ if(!document.hidden&&(!menu.open||tab==='voyage'||tab==='atlas')){work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d }if(t-lastPaint>=(menu.open?105:s.eco?32:15)){draw();lastPaint=t}if(t-lastHud>(s.eco?196:120)){hud();lastHud=t}}
  requestAnimationFrame(frame)
 }
-setInterval(()=>{if(menu.open&&!document.hidden)flightHud()},400);
+setInterval(()=>{if(menu.open&&!document.hidden){flightHud();starHud()}},400);
 if(!s.sound)s.volume=0;
 offline();hud();soundIcon();resize();requestAnimationFrame(frame);
 setInterval(()=>{if(!document.hidden)save()},4000)
