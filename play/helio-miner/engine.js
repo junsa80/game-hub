@@ -22,7 +22,7 @@ let returning=false;
 try{let old=JSON.parse(localStorage.getItem(KEY));if(old&&old.z>=1&&Array.isArray(old.blocks)){returning=true;Object.assign(s,old);if(old.cores==null)s.cores=Math.floor(s.stats[3]/5)*2}}catch{}
 if(!returning){
  s.academy={auto:false,taps:0,target:-1,practice:[]};
- s.money=14;s.gems=0;s.parts=0;
+ s.dive=newDive();s.money=14;s.gems=0;s.parts=0;
 }
 if(!s.triad){
  const cleared=Math.max(0,s.z-1+(s.warp>0?1:0));
@@ -34,11 +34,138 @@ if(!s.triad){
 
 
 // A save created before the academy keeps the original game rules.
+// The descent is turn-based. Only a committed action advances a vein or enemy.
+function newDive(guest=false){
+ return {guest,active:true,top:0,stage:0,depth:0,col:1,heat:0,bank:0,haul:0,samples:0,
+  drill:2,vent:0,rig:'sink',ally:'med',study:'echo',mode:'mine',focus:-1,
+  failed:0,hits:0,cuts:0,skill:false,spent:false,path:[],log:'세라  /  신호가 끊겼어요. 첫 광맥을 골라 드릴을 꽂으세요.'}
+}
+const itinerary=[
+ // name, objective, quota, rows, reward
+ ['표류 지대','',0,'igc gic cig igh icg gci','정비대 · 드릴 강화'],
+ ['누출된 연료','g',2,'igc gih cic igi cig gic','장비 · 방열판과 선광기'],
+ ['얼음 협곡','c',3,'gci ihc cig hci ghg icg','조난선 위치'],
+ ['구조 신호','p',2,'ipc cgh gpi hcp igc phg','융해 랜스'],
+ ['철갑 순찰대','h',2,'ihc hpg cih hci ghi icg','동료 · 루멘과 미다스'],
+ ['무너진 갱도','p',3,'cpi pgh icp hpc gch pig','과부하 코일'],
+ ['폭발 지층','r',3,'grc rph icr hri cgh irp','방위선 진입'],
+ ['관문 포대','h',3,'ghc chr rih hcg chp rhi','핵 분석실'],
+ ['심층 관측소','p',3,'rpc hpr cgh phi hcp rpg','연구 · 공진과 복원'],
+ ['태양풍 전선','g',3,'rgc ghp hcr cpg ghr rgc','심층 좌표'],
+ ['거울 단층','h',3,'chr rhp gri phc hrg chp','수호기 진입'],
+ ['태양의 심장','p',3,'prc hpg cgh phc rgp cph','궤도 복귀 · 탐사정']
+];
+const deposit={
+ i:['철광',6,12,3,'#b6caff'],g:['금맥',9,26,9,'#ffce60'],c:['빙정',5,-34,1,'#70f4ff'],
+ h:['장갑',12,19,6,'#a698eb'],p:['신호',8,17,4,'#f8a4ff'],r:['화약',5,32,7,'#ff8b70']
+};
+let D=s.dive;
+const job=()=>itinerary[D.stage];
+const vein=depth=>job()[3].split(' ')[depth];
+const orePay=k=>deposit[k][3]+(D.top>=2&&D.rig==='mint'?2:0)+(D.top>=5&&D.ally==='ore'&&k==='g'?5:0);
+const hpRock=k=>deposit[k][1]+(D.stage>=8&&k!=='c'?2:0);
+const heatCost=k=>deposit[k][2]+(k==='c'?0:(D.stage===9?5:0)-D.vent*3-(D.top>=2&&D.rig==='sink'?4:0));
+const isClosed=i=>Math.abs(i-D.col)>1;
+const need=()=>Math.max(0,job()[2]-D.samples);
+const forgeCost=()=>[0,0,10,42,88,155][D.drill];
+const enemy=()=>[4,7,11].indexOf(D.stage);
+const enemyNames=['철갑 순찰대','관문 포대','일식의 파수꾼'];
+const patterns=[
+ ['charge','fire','open','shell','fire','open'],
+ ['shell','shell','charge','fire','open','fire','open'],
+ ['charge','fire','open','shell','nova','open','fire','shell','open']
+];
+const intent=()=>patterns[enemy()][D.turn%patterns[enemy()].length];
+const moves={charge:['충전',0,'공격 기회 · 다음은 포격'],shell:['장갑',2,'랜스로 장갑 관통'],fire:['포격',6,'방어 시 피해 0 · 반격'],nova:['일식',10,'방어 필수 · 반격 2배'],open:['핵 노출',0,'드릴로 2배 피해']};
+function logDive(line){D.log=line}
+function descend(i){
+ Object.assign(D,{stage:i,depth:0,col:1,focus:-1,heat:0,haul:0,samples:0,
+  path:[],mode:'mine',skill:false,used:false,spent:false,battle:false,armed:false});
+ logDive(['세라  /  얼음은 열을 빼 주고 금은 비싸게 팔려요.','이온  /  금을 모아 균열의 연료관을 수리해요.','세라  /  얼음 세 개가 있어야 협곡을 건너요.','루멘  /  보라색 신호를 따라와 주세요!','루멘  /  장갑 뒤에 순찰대가 있어요. 랜스를 챙겨요.','미다스  /  갈림길이에요. 다음 줄까지 보고 움직이세요.','이온  /  붉은 돌을 캐면 다음 한 타의 출력이 두 배예요.','루멘  /  포대는 장갑을 두 번 펼쳐요. 관통하세요.','세라  /  보라색 신호로 포대의 핵을 분석해요.','루멘  /  태양풍 때문에 채굴열이 5씩 늘어요.','세라  /  화약과 랜스로 장갑을 부숴요.','이온  /  일식 때 방어하면 반격 위력이 두 배예요.'][i])
+}
+function dockDive(won,reason=''){
+ const first=won&&D.stage===D.top,earned=won?D.haul+5:Math.ceil(D.haul*.6);
+ D.bank+=earned;
+ if(!won)D.failed++;
+ if(first)D.top++;if(D.top>=9&&!D.study)D.study='echo';
+ D.mode='dock';D.won=won;D.first=first;D.earned=earned;
+ logDive(won?(first?'획득 · '+job()[4]:'재탐사 완료 · 회수한 자재로 정비하세요.'):reason);
+}
+function beginBattle(){
+ const life=[33,55,88][enemy()];
+ Object.assign(D,{mode:'fight',battle:true,life,maxLife:life,hull:D.study==="heal"?17:12,turn:0,cells:2,guarded:false,boosted:false,armed:false});
+ logDive('적의 다음 행동을 보고 대응하세요. 기체 내구도가 0이 되면 전투를 재시도할 수 있어요.')
+}
+function duel(act){
+ const t=intent(),[name,raw]=moves[t];
+ let hit=D.drill,loss=raw;
+ if(act==='block'){
+  if(D.guarded)return;
+  loss=0;hit=t==='nova'?10:t==='fire'?5:0;D.cells=Math.min(3,D.cells+1)
+ }else if(act==='laser'){
+  if(!D.cells)return;
+  D.cells--;hit=t==='shell'?12:5
+ }else if(act==='drill'){
+  hit=t==='open'?2*D.drill:t==='shell'?1:D.drill;
+  D.cells=Math.min(3,D.cells+1)
+ }else if(act==='burst'&&D.top>=6&&!D.boosted){
+  hit=t==='open'?18:9;D.boosted=true
+ }else return;
+ if(D.study==='echo'&&t==='open'&&hit)hit+=4;
+ D.guarded=act==='block';D.life=Math.max(0,D.life-hit);D.turn++;
+ if(!D.life){dockDive(true);return}
+ D.hull=Math.max(0,D.hull-loss);
+ logDive(name+' · 적 −'+hit+' / 기체 −'+loss+(D.guarded?' · 다음 턴 방어 불가':''));
+ if(D.hull===0){D.mode='lost';D.failed++;logDive('기체 파손 · 포격과 일식에 방어, 장갑에 랜스, 핵 노출에 드릴을 써 보세요.')}
+}
+function pointAt(i){
+ if(isClosed(i)||D.focus===i||D.mode!=='mine')return;
+ D.focus=i;D.rock=hpRock(vein(D.depth)[i]);D.armed=false;
+ logDive(D.hits<4?s.calm?'드릴을 누르세요. 세 번째마다 피해 +2.':'드릴을 누르세요. 금빛 구간에 맞추면 피해 +2.':deposit[vein(D.depth)[i]][0]+' · 자재 +'+orePay(vein(D.depth)[i])+' / '+(vein(D.depth)[i]==='h'&&D.top>=4?'랜스로 장갑을 관통하세요.':vein(D.depth)[i]==='r'?'파괴 시 다음 타격 ×2':'표적을 바꾸면 내구가 복구돼요.'))
+}
+function drive(precise=false,laser=false){
+ if(D.mode!=='mine'||D.focus<0)return;
+ const k=vein(D.depth)[D.focus],before=D.rock;
+ if(laser&&(D.top<4||D.armed))return;
+ let power=laser?(k==='h'?10:4):D.drill+(precise?2:0);
+ if(D.skill)power*=2;
+ D.skill=false;
+ if(laser){D.armed=true;D.heat+=7;if(D.heat>=100)return dockDive(false,'랜스 과열 · 다음에는 빙정을 먼저 캐 보세요.')}
+ D.rock-=power;D.hits++;
+ if(D.rock>0){
+  logDive((laser?'융해':precise?'정밀 타격':'채굴')+' −'+power+' · 내구도 '+before+' → '+D.rock);
+
+  return
+ }
+ const pay=orePay(k);
+ D.haul+=pay;D.cuts++;if(k===job()[1])D.samples++;
+ D.heat=Math.max(0,D.heat+heatCost(k));D.skill=k==='r';
+ D.path.push(D.focus);D.col=D.focus;D.focus=-1;D.depth++;
+ logDive(deposit[k][0]+' 확보 · 자재 +'+pay+(D.skill?' · 다음 타격 ×2':'')+'  /  바로 아래나 대각선으로 이동');
+ if(D.heat>=100)return dockDive(false,'과열로 철수 · 빙정을 캐거나 방열판을 쓰세요.');
+ if(D.depth===6){
+  if(need())return dockDive(false,deposit[job()[1]][0]+' '+need()+'개 부족 · 목표 광맥이 이어지는 길을 찾으세요.');
+  if(enemy()>=0)return beginBattle();
+  dockDive(true)
+ }
+}
+function returnToOrbit(){
+ if(!D.guest&&!D.finished){
+  if(D.top!==itinerary.length)return;
+  s.z=6;s.lv=[D.drill+2,3+D.vent,2+(D.rig==='mint'?1:0),1];
+  s.stats=[D.cuts,D.drill-2+D.vent,0,5];s.money+=D.bank+100;s.gems+=15;s.cores+=3;
+  s.parts+=6;s.badges+=7;s.rep=[2,2,1];s.escort=D.ally==='med'?2:0;
+  s.lab[D.study==='echo'?0:2]++;s.gun=2;generate();enterLesson();
+ }
+ D.active=false;D.finished=true;save()
+}
+
+
 const academy=s.academy;
 const unlocks={arms:2,fleet:3,boost:4,voyage:6,relics:6,map:6,pilot:7,pace:7,gear:8,log:8,lab:9,command:9,atlas:12,saga:12,paths:12};
 const available=key=>!academy||s.z>=(unlocks[key]||1);
 const upgradeOpen=i=>!academy||s.z>=[1,2,3,4][i];
-const autoAim=()=>!academy||(available('pilot')&&academy.auto);
+const autoAim=()=>!academy||(available('pilot')&&academy.auto&&(!D||D.guest||!guardian()));
 const startingField=[
  ['첫 채굴','교신이 연결됐어요. 세라입니다. 빛나는 광석 하나를 눌러 드릴을 고정해 보세요.','한 번 누르면 그 광석을 끝까지 캡니다. 다음 광석은 직접 골라요.'],
  ['무기 교정','정비사 이온입니다. 얼음을 녹이는 융해 랜스를 보내 드릴게요.','무기고에서 융해 랜스를 장착해 얼음층을 한 번에 관통하세요.'],
@@ -620,7 +747,7 @@ function save(){
  catch{canSave=false}
 }
 function offline(){
- if(s.paused||!available('voyage'))return;
+ if(D?.active||s.paused||!available('voyage'))return;
  let seconds=clamp((Date.now()-s.time)/1000,0,8*3600);
  if(seconds<45){work(seconds);s.time=Date.now();return}
  let parts=work(seconds);
@@ -695,6 +822,7 @@ function blast(b,amount,type,gun=-1){
  }
 }
 function tick(dt){
+ if(D?.active)return;
  clock+=dt;shake=Math.max(0,shake-dt);
  const advance=(a,f)=>{for(let i=a.length-1;i>=0;i--)if(f(a[i]))a.splice(i,1)};
  advance(sparks,p=>{p.x+=p.u*dt;p.y+=p.v*dt;p.v+=3*dt;return(p.t-=dt)<0});

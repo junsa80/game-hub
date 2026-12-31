@@ -331,6 +331,7 @@ function academyHud(){
    notify('연습 완료 · '+objective[0]+' · 크레딧 +'+(12+s.z*4),2400,true);save()
   }
  }
+ if(!autoAim()&&focus&&s.z>3&&!guardian())set('#hint','직접 조준 · 피해 +40%');
  set('#auto',autoAim()?(focus?'집중 채굴':'자동 조준'):(target?'수동 · 채굴 중':'수동 · 표적 선택'));
  if(!autoAim()&&!target)set('#hint',guardian()?'빛나는 위성이나 핵을 선택하세요':'광석을 눌러 표적 지정 · F')
  if(focus&&!autoAim()&&s.z<=3)set('#hint','표적 파괴까지 자동 발사');
@@ -395,7 +396,7 @@ function options(key,labels){
  return '<div class="switch">'+labels.map((v,i)=>!v?'':'<button data-key="'+key+'" data-val="'+i+'" class="'+(s[key]===i?'selected':'')+'" aria-pressed="'+(s[key]===i)+'">'+v+'</button>').join('')+'</div>'
 }
 function automatePanel(){
- const aiming=academy?'<div class="fit"><b>표적 선택</b><small>켜면 다음 광석을 자동으로 고릅니다. 직접 누른 표적에는 피해가 40% 더 들어갑니다.</small><button class="cost link" data-aim>'+ (academy.auto?'자동 조준 끄기':'자동 조준 켜기')+'</button></div>':'';
+ const aiming=academy?'<div class="fit"><b>표적 선택</b><small>켜면 다음 광석을 자동으로 고릅니다. '+(D&&!D.guest?'수호기 전투는 직접 조준하세요. ':'')+' 직접 누른 표적에는 피해가 40% 더 들어갑니다.</small><button class="cost link" data-aim>'+ (academy.auto?'자동 조준 끄기':'자동 조준 켜기')+'</button></div>':'';
  const button=(k,title,desc)=>'<div class="row"><div>'+title+'<small>'+desc+'</small></div><button class="cost '+(s[k]?'on':'')+'" data-toggle="'+k+'" aria-pressed="'+s[k]+'">'+(s[k]?'켜짐':'꺼짐')+'</button></div>';
  return aiming+'<h3>자동 강화</h3>'+options('smartBuy',['끔','균형','화력','수익'])+'<p>'+['크레딧은 직접 강화할 때만 사용합니다.','네 가지 강화 중 가장 저렴한 항목을 구매합니다.','드릴 출력과 회전 속도에 더 많은 크레딧을 씁니다.','광물 가치에 더 많은 크레딧을 씁니다.'][s.smartBuy]+' 결정과 코어는 자동으로 쓰지 않습니다.</p><h3>구매 시 남길 현재 잔액</h3>'+options('reserve',['제한 없음','25%','50%'])+'<h3>먼저 캘 광석</h3>'+options('priority',priorityNames)+'<p>선택한 종류가 없으면 가까운 광석을 캡니다. 화면을 누르면 직접 지정한 광석이 우선입니다.</p>'+button('autoBoost','오버드라이브','완전히 충전되면 자동으로 가동합니다.')+button('autoGun','추천 무기 자동 교체','남은 광석과 방어막에 맞춰 교체합니다.')+button('autoLoot','임무 자동 수령','달성한 임무의 결정만 즉시 회수합니다.')+button('autoEscort','보스전 베가 출격','위성이 뜨면 포격선으로 교체하고 격파 후 원래 편성으로 돌아갑니다.')+'<h3>게임 속도</h3>'+options('pace',['','1배','2배'])+'<button class="cost on" data-go>채굴 계속하기</button>'
 }
@@ -429,8 +430,9 @@ function show(t){
   h+='<div class="fit"><b>10구역부터 · '+hazards[index].name+'</b><small>'+hazards[index].info+' F 키나 특수 행동 버튼으로도 차단할 수 있습니다. 직접 차단하면 별가루를 얻습니다.</small></div>';
   h+=areas.map(([n,d],i)=>'<div class="row">'+svg(['map','speed','power','bolt','coin'][i])+'<div>'+(s.z-biome()+i)+' · '+n+(i===biome()?' <b>채굴 중</b>':i<biome()?' ✓':'')+'<small>'+d+'</small></div></div>').join('')
  }
- if(tab==='pause')h='<p>헬리오 마이너 v4.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
- if(tab==='help')h='<p><b>특별 원정</b>은 일반 탐사와 함께 진행됩니다. 세력별 의뢰를 달성하면 외곽 성계가 열립니다. 항법 연구에서 선호하는 무기·동행선·유물을 확인하세요.</p><p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성은 손대지 않아도 파괴됩니다. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>가까운 광석을 자동으로 캡니다. 광석을 누르거나 드래그하면 그 광석에 주는 피해가 40% 증가합니다. 깨지면 자동으로 돌아갑니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h='<p>헬리오 마이너 v5.0.0 · 구역 '+s.z+' · 남은 광석 '+s.blocks.length+'개</p><div class="row">'+svg('power')+'<div>기본 피해 '+statText(0)+' · 초당 '+statText(1)+'회<small>지원 드론 피해 '+statText(3)+' · 기본 수익 '+statText(2)+'</small></div></div><p>'+(canSave?'이 브라우저에 자동 저장됩니다. 자리를 비우면 드론이 최대 8시간 동안 예상 기본 수입의 35%와 부품을 모읍니다.':'이 브라우저에서는 저장할 수 없습니다.')+'</p>'+preferences()+'<button class="cost" data-tab="help">채굴 방법</button><button class="cost on" data-go>계속하기</button>';
+ if(tab==='pause')h+='<button class="cost" data-intro>개척 항로 · '+(D?'이어하기':'기존 항해 보존하고 시작')+'</button>';
+ if(tab==='help')h='<p><b>특별 원정</b>은 일반 탐사와 함께 진행됩니다. 세력별 의뢰를 달성하면 외곽 성계가 열립니다. 항법 연구에서 선호하는 무기·동행선·유물을 확인하세요.</p><p><b>탐사</b>에서 부품, 결정, 코어, 휘장 중 원하는 보상을 고르세요. 게임을 닫아도 탐사는 진행됩니다. 회수하면 전용 유물을 얻고, 첫 유물은 자동 장착됩니다.</p><p><b>함대</b>에서 채굴 수익, 보스 화력, 충전 속도 중 원하는 효과를 선택하세요. 위성을 직접 골라 방벽을 깨세요. 서로 다른 금빛 위성 2개를 직접 터치하면 중심핵 보상이 늘어납니다.</p><p>광석을 누르거나 드래그하면 해당 표적에 주는 피해가 40% 증가합니다. 자동 조준을 켜면 다음 광석을 골라 줍니다.</p><p><b>빨간 화약석</b>은 인접한 광석을 폭파합니다. 금광은 6배의 크레딧을, 보라색 광석은 장비용 결정을 줍니다.</p><p><b>하늘색 결정</b>은 오버드라이브 게이지를 8% 채웁니다. 번개 버튼이나 스페이스바를 누르면 7초간 공격이 빨라지고 피해가 증가합니다.</p><p>하단 버튼으로 강화하세요. 드론은 송신석과 화약석을 우선 노립니다. 임무를 달성하면 결정을 받아 장비를 모을 수 있습니다.</p><button class="cost on" data-go>계속하기</button>';
  if(['voyage','relics','map'].includes(tab)){
   h='<div class="switch">'+['voyage','relics','map'].map((k,i)=>'<button data-tab="'+k+'" class="'+(k===tab?'selected':'')+'">'+['파견','유물','항성 지도'][i]+'</button>').join('')+'</div>'+h
  }
@@ -441,7 +443,7 @@ function show(t){
 }
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;
- let d=b.dataset;
+ let d=b.dataset;if(d.hideinvite!=null||d.intro!=null){$('#invite')?.remove();s.seenDescent=true;save();if(d.hideinvite!=null)return}if(d.intro!=null){openDive();return}
  if(academy&&d.aim!=null&&available('pilot')){academy.auto=!academy.auto;target=focus=null;show('pilot');hud();save();return}
  if(d.jump!=null){region=+d.jump;farRoute=false}
  if(b.id==='atlas'&&!A.job){const pending=systems.findIndex((_,i)=>quest(i).ready);if(pending>=0){region=pending;farRoute=false}}
@@ -516,7 +518,8 @@ document.addEventListener('click',e=>{
  ping(680,.075);hud();save()
 });
 menu.addEventListener('click',e=>{if(e.target===menu){let r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()}});
-window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+window.addEventListener('keydown',e=>{if(D?.active&&e.code==='Space'&&!mine.querySelector('.dhelp')&&D.mode==='mine'&&D.focus>=0&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)mine.querySelector('[data-dive=hit]')?.click();return}
+ if(D?.active||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
  if(!menu.open){
   if(e.code==='KeyR'){wake();show('atlas')}
   if(e.code==='KeyF'){wake();assist();hud();save()}
@@ -532,14 +535,134 @@ function hide(){if(!hiddenAt){save();hiddenAt=Date.now()};audio?.suspend().catch
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else resume()});
 window.addEventListener('pagehide',hide);window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
 addEventListener('resize',resize);
-let lastHud=0,lastPaint=-100;
+let frameId,lastHud=0,lastPaint=-100;
 function frame(t){
  const real=clamp((t-last)/1000,0,8*3600);
  let delta=Math.min(real,.15)*s.pace;last=t;
+ if(D?.active)return;
  if(!document.hidden&&(!menu.open||tab==='voyage'||tab==='atlas')){if(available('fleet'))work(real);while(delta>0){let d=Math.min(delta,.025);tick(d);delta-=d }if(t-lastPaint>=(menu.open?105:s.eco?32:15)){draw();lastPaint=t}if(t-lastHud>(s.eco?196:120)){hud();lastHud=t}}
- requestAnimationFrame(frame)
+ frameId=requestAnimationFrame(frame)
 }
 setInterval(()=>{if(menu.open&&!document.hidden){flightHud();starHud()}},400);
+const mine=$('#descent');
+const call=(cmd,name,style='',disabled=false)=>'<button data-dive="'+cmd+'" class="'+style+'" '+(disabled?'disabled':'')+'>'+name+'</button>';
+const meter=(value,max,color)=>'<div class="gauge"><i style="width:'+Math.max(0,value/max*100)+'%;background:'+color+'"></i></div>';
+const oreIcon=(k)=>{
+ const [name,h,t,pay,color]=deposit[k];
+ return '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="'+color+'" d="M5 17 19 4 36 7 45 22 34 42 14 44 3 32Z"/><path fill="#141a45" opacity=".54" d="M5 17 19 23 14 44 3 32ZM19 23 45 22 34 42 14 44Z"/><path fill="white" opacity=".55" d="M5 17 19 4 36 7 19 23Z"/><path fill="#142244" opacity=".45" d="M36 7 34 20 45 22Z"/><text text-anchor="middle" font-size="20" font-weight="900" x="24" y="32" fill="#081630">'+({i:'■',g:'◆',c:'❄',r:'✸',p:'◉',h:'⬟'}[k])+'</text></svg>'
+};
+function digScreen(){
+ const [title,kind,quota]=job(),k=vein(D.depth)[D.focus],sel=k&&deposit[k];
+ const goal=kind?deposit[kind][0]+' '+D.samples+'/'+quota:'6층까지 생존';
+ let tiles='';
+ for(let n=0;n<6;n++){
+  const past=n<D.depth,active=n===D.depth;
+  tiles+='<div class="stratum '+(active?'present':'')+'"><small>'+(n+1)+'</small>';
+  [...vein(n)].forEach((key,i)=>{
+   const [name,h,t,v,color]=deposit[key],can=active&&!isClosed(i),chosen=active&&i===D.focus;
+   const temp=heatCost(key);
+   tiles+='<button data-dive="pick'+i+'" style="--ore:'+color+'" class="'+(chosen?'aimed ':past&&i===D.path[n]?'route ':active&&!can?'blocked ':'')+(key===kind?'goal':'')+'" '+(can?'':'disabled')+' aria-label="'+(n+1)+'층 '+['왼쪽','중앙','오른쪽'][i]+' '+name+' 열 '+temp+'">'+(past?(i===D.path[n]?'✓':'·'):oreIcon(key)+'<span>'+name+'<small>'+(temp>0?'+':'')+temp+'°</small></span>')+'</button>'
+  });
+  tiles+='</div>'
+ }
+ const cap=D.heat>=70?'#ff826a':'#ffcf68';
+ const laser=D.top>=4&&k&&!D.armed;
+ return '<div class="dheader"><b>'+goal+'</b><span>열 <strong style="color:'+cap+'">'+D.heat+'°</strong> / 100°</span></div>'+meter(D.heat,100,cap)+
+ '<div class="diggrid">'+tiles+'</div><div class="readout">'+(k?sel[0]+' · 내구 '+D.rock+' / '+hpRock(k)+'　완료 시 열 '+Math.max(0,D.heat+heatCost(k))+'°'+ (D.heat+heatCost(k)>=100?' ⚠ 과열':''):'빛나는 줄에서 광맥을 고르세요')+'</div>'+
+ '<div class="precision '+(k?(s.calm?'still':'ready'):'')+'"><i></i>'+(s.calm?'3타마다 정밀 · '+(3-D.hits%3)+'타 남음':'')+'</div><div class="options">'+
+ call('hit',svg('power')+' 드릴 '+(D.skill?'×2 ':'')+'· '+D.drill,'hot',!k)+
+ (laser?call('melt','랜스 '+(k==='h'?10:4)+'<small>'+(D.heat>=93?'과열!':'+7°')+'</small>'):'')+
+ (D.top>=5&&D.ally==='med'&&!D.spent?call('cool','루멘<small>−30°</small>'):'')+
+ (D.top>=6&&!D.used?call('skill','과부하<small>×2 · +10°</small>','',D.skill||D.heat>=90):'')+
+ '</div><p class="micro">'+('철광 '+orePay('i')+' · 금맥 '+orePay('g')+' · 빙정 '+orePay('c')+' 자재 / 열 100°에 철수')+'</p>'
+}
+function fightScreen(){
+ const [what,loss,hint]=moves[intent()];
+ return '<div class="dheader"><b>'+enemyNames[enemy()]+'</b>내구 '+D.life+' / '+D.maxLife+'</div>'+meter(D.life,D.maxLife,'#ff7964')+
+ '<div class="enemyship enemy'+enemy()+'"><svg viewBox="0 0 300 190"><g fill="#5265b8" stroke="#98caff" stroke-width="2"><path d="M125 85 70 23 12 7 54 72 16 96 104 125 80 175 139 136ZM175 85 230 23 288 7 246 72 284 96 196 125 220 175 161 136Z"/><path fill="#182345" d="M135 91 36 32 82 88 51 92 114 115ZM165 91 264 32 218 88 249 92 186 115Z"/><path fill="#321f46" d="M150 14 202 89 150 170 98 89Z"/></g>'+(enemy()===1?'<path fill="#345079" stroke="#a4c6ff" stroke-width="3" d="M55 16h23v140H55ZM222 16h23v140h-23Z"/>':enemy()===2?'<ellipse cx="150" cy="91" rx="114" ry="61" stroke="#ffc067" stroke-dasharray="18 8" fill="none" stroke-width="4"/>':'')+'<circle cx="150" cy="91" r="35" fill="#080f27" stroke="#ffb06f" stroke-width="4"/><circle cx="150" cy="91" r="19" fill="'+(intent()==='open'?'#86fff3':'#ff6949')+'"/><path d="M135 89 150 80 165 89 150 102Z" fill="#fff"/></svg></div>'+
+ '<div class="threat">다음 행동 · '+what+'　피해 '+loss+'<small>'+hint+'</small></div>'+
+ '<div class="dheader">내 기체 '+D.hull+'/'+(D.study==='heal'?17:12)+' <span>랜스 '+D.cells+'/3</span></div>'+meter(D.hull,D.study==='heal'?17:12,'#72ffde')+
+ '<div class="options">'+call('drill','드릴<small>충전 +1</small>','hot')+call('laser','랜스<small>관통</small>','',!D.cells)+call('block','방어<small>반격</small>','',D.guarded)+(D.top>=6?call('burst','과부하<small>한 번</small>','',D.boosted):'')+'</div><p class="micro">행동할 때만 적이 움직여요 · 연속 방어 불가</p>'
+}
+const benefits=[
+ '이온이 정비대를 복구했어요. 출력 3이면 철광을 세 번에서 두 번 만에 깹니다.',
+ '이온이 두 모듈을 보냈어요. 열이 부담되면 방열판, 빠른 강화를 원하면 선광기를 장착하세요.',
+ '루멘의 구조 신호를 찾았어요. 보라색 신호석으로 위치를 좁혀 주세요.',
+ '구조선에서 랜스를 회수했어요. 장갑에 피해 10, 다른 돌에는 4를 줍니다. 광석마다 한 번 쓸 수 있어요.',
+ '구조 성공! 루멘은 항로당 한 번 냉각하고, 미다스는 금맥에서 자재를 더 얻어요.',
+ '과부하를 연결했어요. 항로당 한 번 다음 타격을 두 배로 증폭합니다. 전투에서도 따로 쓸 수 있어요.',
+ '관문이 가까워요. 장갑을 찾아 랜스를 시험하세요. 포격에는 방어하세요.',
+ '포대의 핵에 미지의 물질이 있습니다. 신호를 분석하면 전투 연구를 시작할 수 있어요.',
+ '핵 분석 완료. 핵 노출의 한 방과 냉각 여유 중 하나를 고르세요.',
+ '깊은 곳에서 파수꾼의 응답이 왔어요. 마지막 장갑층을 통과하세요.',
+ '일식 예보를 보세요. 전 턴에 방어하면 정작 일식 공격을 막을 수 없어요.',
+ '태양의 심장 복구 완료. 궤도에 복귀하면 드릴, 정비, 동료와 연구 성과를 이어받습니다.'
+];
+function dockScreen(){
+ const choice=(cmd,label,test)=>call(cmd,label,test?'chosen':'');
+ let h='<div class="report"><b>'+(D.won?'항로 돌파':'긴급 귀환')+' · 자재 +'+D.earned+'</b><p>'+(D.first?(D.stage===11&&(D.finished||D.guest)?'개척 항로를 완주했어요. 원래 항해의 진행도와 자원은 그대로 유지됩니다.':benefits[D.stage]):D.won?'다른 장비로 항로를 다시 공략할 수 있어요.':'자재 60% 회수. 강화와 해금은 유지돼요.')+'</p></div>';
+ const fee=forgeCost(),price=18+D.vent*40;
+ const ahead=D.top<12,again=!D.won&&D.stage===D.top;
+ h+='<div class="options">'+(ahead?call('next',(again?'재도전':'다음')+' · '+itinerary[D.top][0],'hot'):call('exit',D.guest||D.finished?'기존 항해로':'탐사정 출항','hot'))+call('map','다시 채굴')+'</div>';
+ if(D.top||D.bank>=10)h+='<h3>정비대　<span>자재 '+D.bank+'</span></h3><div class="options">'+(fee?call('forge','드릴 '+D.drill+' → '+(D.drill+1)+'<small>자재 '+fee+'</small>','',D.bank<fee):'<b>드릴 최대</b>')+(D.top>=2&&D.vent<3?call('vent','채굴열 −'+(D.vent*3)+' → −'+(D.vent*3+3)+'°<small>자재 '+price+'</small>','',D.bank<price):'')+'</div>';
+ if(D.top>=2)h+='<h3>장비 · 한 개 선택</h3><div class="options">'+choice('sink','방열판 · −4°',D.rig==='sink')+choice('mint','선광기 · 자재 +2',D.rig==='mint')+'</div>';
+ if(D.top>=5)h+='<h3>동료</h3><div class="options">'+choice('med','루멘 · 열 −30°',D.ally==='med')+choice('ore','미다스 · 금맥 +5',D.ally==='ore')+'</div>';
+ if(D.top>=9)h+='<h3>핵 연구</h3><div class="options">'+choice('echo','공진 · 노출 +4',D.study==='echo')+choice('heal','복원 · 기체 +5',D.study==='heal')+'</div>';
+ return h
+}
+function diveHud(){
+ if(!D?.active)return;
+ const content=D.mode==='fight'?fightScreen():D.mode==='mine'?digScreen():D.mode==='lost'?'<div class="report">전투 실패 · 광맥 기록 유지</div><div class="options">'+call('retry','전투 재시도','hot')+call('retreat','60% 회수 후 정비')+'</div>':D.mode==='map'?'<h3>항로 재탐사 · 장비와 자재 유지</h3><div class="chart">'+itinerary.slice(0,Math.max(1,D.top)).map(([name],i)=>call('map'+i,(i+1)+' · '+name)).join('')+'</div>'+call('back','정비대로'):dockScreen();
+ mine.innerHTML='<div class="drig"><div class="dtop"><b>HELIO <em>MINER</em></b>'+call('mute',svg(s.sound?'sound':'mute'))+call('tips','도움말')+(D.guest||D.finished?call('exit','항해 복귀'):'')+'</div><div class="dscene"><div class="dtitle"><small>개척 항로　'+String(D.stage+1).padStart(2,'0')+' / 12</small><strong>'+job()[0]+'</strong><span>자재 '+D.bank+(D.mode==='mine'||D.mode==='fight'?'　화물 '+D.haul:'')+'</span></div><div class="voice" role="status">'+D.log+'</div>'+(D.mode==='mine'&&D.stage===D.top?'<div class="upcoming">돌파 보상　'+job()[4]+'</div>':'')+'</div><div class="operations">'+content+'</div></div>';
+ mine.querySelector('[data-dive=mute]').setAttribute('aria-label','효과음 전환');
+}
+function openDive(){
+ D=s.dive??=newDive(true);D.active=true;cancelAnimationFrame(frameId);menu.close();save();document.body.classList.add('diving');mine.hidden=false;diveHud()
+}
+mine.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.dive;if(!a||!D?.active)return;
+ const old=D.mode,step=D.depth;wake();
+ if(a==='exit'){returnToOrbit();mine.hidden=true;document.body.classList.remove('diving');last=performance.now();hud();soundIcon();resize();frameId=requestAnimationFrame(frame);return}
+ if(a==='tips'){
+  mine.insertAdjacentHTML('beforeend','<div class="dhelp"><div><b>개척 항로 · v5.0.0</b><p>한 줄에서 한 광맥을 골라 드릴로 내구도를 깎으세요. 다음 줄은 바로 아래와 대각선만 닿아요. 열은 광맥을 깰 때 더해지고 100°가 되면 철수합니다.</p><p>표시된 광석 목표를 채우고 6층을 통과하세요. 금빛 눈금에 맞추면 +2 피해. 놓쳐도 기본 피해를 줍니다. 기본 자재는 금맥 9, 철광 3, 빙정 1입니다. 장비와 동료에 따라 더 얻습니다.</p><p>도중에 닫아도 현재 상태가 저장됩니다. 전투 때는 내 행동마다 적도 한 번 행동합니다.</p>'+call('close','계속하기','hot')+'</div></div>');return
+ }
+ if(a==='close'){mine.querySelector('.dhelp').remove();return}
+ if(a==='mute'){s.sound=!s.sound;if(s.sound&&!s.volume)s.volume=2}
+ else if(a.startsWith('pick'))pointAt(+a.slice(-1));
+ else if(a==='hit'||a==='melt'){
+  const needle=mine.querySelector('.precision i'),strip=needle.parentElement;
+  const value=(needle.getBoundingClientRect().left-strip.getBoundingClientRect().left)/strip.clientWidth;
+  drive(s.calm?(D.hits+1)%3===0:value>=.36&&value<=.64,a==='melt')
+ }else if(a==='cool'&&!D.spent){D.spent=true;D.heat=Math.max(0,D.heat-30);logDive('루멘 · 긴급 냉각 완료')}
+ else if(a==='skill'&&!D.used){D.used=true;D.skill=true;D.heat+=10;logDive('과부하 · 다음 타격 ×2')}
+ else if(D.mode==='fight')duel(a);
+ else if(a==='retry')beginBattle();
+ else if(a==='retreat'){D.failed--;dockDive(false,'정비를 마치고 다시 도전하세요.')}
+ else if(a==='next')descend(D.top);
+ else if(a==='map')D.mode='map';
+ else if(a==='back')D.mode='dock';
+ else if(a.startsWith('map'))descend(+a.slice(3));
+ else if(a==='forge'&&D.bank>=forgeCost()){D.bank-=forgeCost();D.drill++;logDive('출력 '+(D.drill-1)+' → '+D.drill+' · '+(['','','','철광 3타 → 2타','신호 3타 → 2타','금맥 3타 → 2타','장갑 3타 → 2타'][D.drill]))}
+ else if(a==='vent'&&D.bank>=18+D.vent*40){D.bank-=18+D.vent*40;D.vent++;logDive('방열 성능 향상 · 광석당 열 −3°')}
+ else if(['sink','mint'].includes(a))D.rig=a;
+ else if(['med','ore'].includes(a))D.ally=a;
+ else if(['echo','heal'].includes(a))D.study=a;
+ if(old!==D.mode||step!==D.depth)sweep(D.mode==='lost'||D.mode==='dock'&&!D.won?2:D.mode==='dock'?0:1);
+ ping(a==='hit'?step!==D.depth?970:260:old==='fight'?140:600,.115,'triangle');
+ save();diveHud();
+ if(!s.calm&&old==='fight'&&D.mode==='fight')mine.querySelector('.enemyship svg')?.animate([{transform:'translateY(-7px) scale(.96)'},{transform:'none'}],210);
+ if(!s.calm&&a==='hit')mine.querySelector('.readout')?.animate([{color:'#ffde77',transform:'scale(1.07)'},{color:'#fff',transform:'none'}],230);
+ if(old!==D.mode)mine.scrollTop=0;
+ if(e.detail===0)(a.startsWith('pick')?mine.querySelector('[data-dive=hit]'):mine.querySelector('[data-dive="'+a+'"]:enabled')||mine.querySelector('.present button:enabled, .options button:enabled'))?.focus({preventScroll:true})
+});
+
+
+if(returning&&!D&&!s.seenDescent){
+ const invite=document.createElement('div');invite.id='invite';
+ invite.innerHTML='<button data-intro>새 개척 항로 시작<small>기존 항해는 보존됩니다</small></button><button aria-label="안내 닫기" data-hideinvite>×</button>';
+ document.body.append(invite);
+ setTimeout(()=>{if(!invite.matches(':focus-within')&&!document.hidden){invite.remove();s.seenDescent=true;save()}},14000)
+}
 if(!s.sound)s.volume=0;
-offline();hud();soundIcon();resize();requestAnimationFrame(frame);
+if(D?.active){document.body.classList.add('diving');mine.hidden=false;diveHud();save()}else{offline();hud();soundIcon();resize();frameId=requestAnimationFrame(frame)}
 setInterval(()=>{if(!document.hidden)save()},4000)
